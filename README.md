@@ -34,7 +34,7 @@ npm test           # كل الاختبارات
 ```bash
 git tag v1.0.1 && git push origin v1.0.1
 ```
-GitHub Actions بيشغّل الاختبارات ويبني `Setup.exe` و`Portable.exe` ويرفعهم في **Releases**. التحديث بيتثبت فوق النسخة القديمة والبيانات بتفضل زي ما هي.
+GitHub Actions بيشغّل الاختبارات ويبني `Setup.exe` و`Portable.exe` مع كل رفع على `main`. الملفات بتلاقيها في تبويب **Actions** ← آخر تشغيل ← **Artifacts**. ولو رفعت علامة `v*` بتتنشر كمان في **Releases**. التحديث بيتثبت فوق النسخة القديمة والبيانات بتفضل زي ما هي.
 
 ## هيكل المشروع
 - `app/js/*.js` و`app/styles.css`: الواجهة. بتتجمع في ملف واحد `dist/index.html` و`AZPOS.html` عن طريق `scripts/build-html.js`.
