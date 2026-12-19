@@ -139,3 +139,5 @@ button{font:inherit;cursor:pointer;border:0;color:inherit;background:none}button
 .logo-img{width:96px;height:96px;border-radius:22px;display:block;margin:0 auto 6px;box-shadow:0 10px 30px rgba(20,40,120,.25)}
 .dh img{width:44px;height:44px;border-radius:12px}
 .logo-img{object-fit:contain;background:#fff}
+.prod>.pimg,.prod>.pinfo{width:100%;align-self:stretch}.op{min-width:0}.regb>*{min-width:0}
+.cline{display:flex;flex-direction:column;align-items:flex-start;gap:2px;position:relative;margin:8px 10px 0;padding:9px 12px;border-radius:12px;background:var(--soft);text-align:right;border:1px solid transparent}.cline b{font-size:13px}.cline small{font-size:11px;color:var(--muted)}.cline i{position:absolute;left:12px;top:12px;font-style:normal;color:var(--blue)}.cline.need{background:#fff3df;border-color:#f3cf8a}.cline.need b{color:#94600a}

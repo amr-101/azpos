@@ -53,6 +53,7 @@
 - للبناء المحلي على Linux: `npx electron-builder --win zip --x64 -c.win.signAndEditExecutable=false` (أيقونة الـ exe بتتحط في بناء الـ CI على ويندوز).
 - v1.0.4: إصلاح الترقية: `permsV` **مش في defaults** (عشان الـ merge مع defaults كان بيخبّي إن الداتا قديمة)، والجديد بيتحط بعد الـ seed بس. والمدير بياخد أي صلاحية جديدة تلقائي. واللوجو PNG، و`app.disableHardwareAcceleration()`.
 - ⚠ أي إعداد بيستخدم كعلامة ترقية **متتحطوش في `seedData().settings`**.
+- v1.0.5: إعدادات كل نوع طلب جوه `orderTypes` (`tableRequired askGuests serviceRate custStep`) وبتتقري بـ `tableReq(t) custBefore(t) svcRate(t)`، والافتراضي `settings.defaultType` ← `defaultType()`. وعميل الدليفري في نافذة (`custDialog`) والفاتورة فيها `custLine` بس. وإصلاح الصور في Electron: `.prod>.pimg{width:100%}` (الزرار بـ flex في Chromium 130 مكانش بيمطّ العرض). والترقية `typesV`.
 
 ## باقي / أفكار
 - تشغيل أكتر من جهاز على الشبكة (سيرفر LAN): شاشة مطبخ على جهاز تاني.

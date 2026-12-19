@@ -127,7 +127,7 @@ async function seedData(){const pin=await hashPin('1234'),pin2=await hashPin('11
    {id:8,name:'مياه',cat:3,price:10,cost:4,emoji:'💧',image:'',barcode:'3002',stock:70,track:true,fav:false,active:true,mods:[]},
    {id:9,name:'عصير برتقال',cat:3,price:35,cost:15,emoji:'🍊',image:'',barcode:'3003',stock:4,track:true,fav:false,active:true,mods:[]},
    {id:10,name:'صوص ثومية',cat:4,price:8,cost:2,emoji:'🧄',image:'',barcode:'4002',stock:0,track:false,fav:false,active:true,mods:[]}],
-  orderTypes:[{id:1,name:'صالة',icon:'🍽️',kind:'dinein',active:true},{id:2,name:'تيك أواي',icon:'🛍️',kind:'takeaway',active:true},{id:3,name:'دليفري',icon:'🛵',kind:'delivery',active:true}],
+  orderTypes:[{id:1,name:'صالة',icon:'🍽️',kind:'dinein',active:true,tableRequired:false,askGuests:true,serviceRate:''},{id:2,name:'تيك أواي',icon:'🛍️',kind:'takeaway',active:true},{id:3,name:'دليفري',icon:'🛵',kind:'delivery',active:true,custStep:'before'}],
   floors:[{id:1,name:'الصالة الرئيسية',active:true},{id:2,name:'التراس',active:true}],
   tables:[...Array(8)].map((_,i)=>({id:i+1,floor:1,name:String(i+1),seats:4,active:true})).concat([{id:9,floor:2,name:'T1',seats:2,active:true},{id:10,floor:2,name:'T2',seats:6,active:true}]),
   payments:[{id:1,name:'نقدي',icon:'💵',cash:true,active:true},{id:2,name:'فيزا',icon:'💳',cash:false,active:true},{id:3,name:'محفظة',icon:'📱',cash:false,active:true},{id:4,name:'إنستاباي',icon:'🏦',cash:false,active:true}],
@@ -143,7 +143,7 @@ async function seedData(){const pin=await hashPin('1234'),pin2=await hashPin('11
  }}
 const COLS=['uoms','stockCats','stockItems','coupons','voids','roles','users','categories','modGroups','notes','products','orderTypes','floors','tables','payments','zones','drivers','customers','printers','sessions','orders','returns','stockLog','audit','printJobs'];
 async function loadState(){const {cols,files}=await Store.load();FILES=files||{};
-  if(!cols.settings||!cols.settings.length){S=await seedData();S.settings.permsV=3;persist('settings',S.settings);COLS.forEach(c=>persist(c));await flush();return}
+  if(!cols.settings||!cols.settings.length){S=await seedData();S.settings.permsV=3;S.settings.typesV=1;persist('settings',S.settings);COLS.forEach(c=>persist(c));await flush();return}
   const seed=await seedData();S={settings:{...seed.settings,...cols.settings[0]}};
   COLS.forEach(c=>S[c]=cols[c]||[]);
   migrate();S.orders.sort((a,b)=>b.at-a.at);S.audit.sort((a,b)=>b.at-a.at);S.stockLog.sort((a,b)=>b.at-a.at);S.printJobs.sort((a,b)=>b.at-a.at);S.returns.sort((a,b)=>b.at-a.at);S.voids.sort((a,b)=>b.at-a.at)}
@@ -166,5 +166,6 @@ function migrate(){const st=S.settings;
   if((st.permsV||1)<3){ // v1.0.0–1.0.3 databases: give existing roles the new per-screen permissions
     S.roles.forEach(r=>{let ps=new Set(r.perms);if(r.id==='manager')ps=new Set(all);else if(!r.perms.some(p=>p.startsWith('p_'))){STAFF_PERMS.forEach(p=>ps.add(p));if(ps.has('reports'))ps.add('p_sessions');if(ps.has('settings'))sets.forEach(p=>ps.add(p))}ps.delete('settings');r.perms=[...ps];persist('roles',r)});
     st.permsV=3;st.startPage=st.startPage||'pos';saveSettings()}
+  if(!st.typesV){S.orderTypes.forEach(t=>{if(t.kind==='dinein'){if(t.tableRequired===undefined)t.tableRequired=!!st.tableRequired;if(t.askGuests===undefined)t.askGuests=st.askGuests!==false}if(t.kind==='delivery'&&!t.custStep)t.custStep=st.deliveryCustStep||'before';persist('orderTypes',t)});st.typesV=1;saveSettings()}
   const mgr=S.roles.find(r=>r.id==='manager');if(mgr&&all.some(p=>!mgr.perms.includes(p))){mgr.perms=all;persist('roles',mgr)} // manager always has every permission (incl. new ones)
   S.customers.forEach(c=>{if(!c.addresses){c.addresses=c.address?[{id:uid(),label:'العنوان',address:c.address,zone:c.zone||''}]:[];delete c.address;delete c.zone;c.createdAt=c.createdAt||Date.now();persist('customers',c)}})}

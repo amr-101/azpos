@@ -16,9 +16,13 @@ async function launch() {
   ok(await ev(() => IS_NATIVE), 'يعمل كتطبيق ديسكتوب (Native)');
   ok(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isFullScreen()), 'البرنامج بيفتح ملء الشاشة');
   ok(fs.existsSync(path.join(dataDir, 'azpos.db')), 'ملف قاعدة البيانات azpos.db اتعمل');
+  await p.click('.ub:has-text("المدير")'); await pin('1234'); await p.fill('#opcash', '300'); await p.click('text=فتح جلسة جديدة'); await w();
+  await ev(async () => { const c = document.createElement('canvas'); c.width = c.height = 200; const x = c.getContext('2d'); x.fillStyle = '#f80'; x.fillRect(0, 0, 200, 200); const u = c.toDataURL('image/jpeg'); await Store.putFile('pimg', u); FILES.pimg = u; prod(4).image = 'pimg'; ui.cat = '2'; go('pos'); }); await w(300);
+  ok(await ev(() => { const i = document.querySelector('#p4 .pimg img').getBoundingClientRect(); return i.width > 80 && i.height > 50; }), 'صورة المنتج ظاهرة في نسخة الديسكتوب (Electron)');
+  await ev(() => { prod(4).image = ''; ui.cat = null; lockScreen(); });
   const upd = await ev(() => azposNative.checkUpdate()); ok(upd && upd.current === require('../package.json').version, 'التحقق من التحديثات شغال (الإصدار الحالي ' + (upd && upd.current) + ')');
   const info = await ev(() => azposNative.info()); ok(info.dbFile.startsWith(dataDir), 'مسار قاعدة البيانات صحيح');
-  await p.click('.ub:has-text("المدير")'); await pin('1234'); await p.fill('#opcash', '300'); await p.click('text=فتح جلسة جديدة'); await w();
+  await p.click('.ub:has-text("المدير")'); await pin('1234');
   console.log('2) طابعة شبكة (ESC/POS) وطباعة صامتة');
   await ev(port => { S.printers.push({ id: 'p1', name: 'كاشير LAN', role: 'cashier', conn: 'lan', ip: '127.0.0.1', port, paper: 80, copies: 1, cats: [], types: [], active: true },
     { id: 'p2', name: 'مطبخ LAN', role: 'kitchen', conn: 'lan', ip: '127.0.0.1', port, paper: 58, copies: 1, cats: [], types: [], active: true }); persist('printers'); return flush(); }, port);
