@@ -15,6 +15,7 @@ async function launch() {
   const pin = async d => { for (const k of d) await p.keyboard.press(k); await w(400); };
   ok(await ev(() => IS_NATIVE), 'يعمل كتطبيق ديسكتوب (Native)');
   ok(fs.existsSync(path.join(dataDir, 'azpos.db')), 'ملف قاعدة البيانات azpos.db اتعمل');
+  const upd = await ev(() => azposNative.checkUpdate()); ok(upd && upd.current === '1.0.1', 'التحقق من التحديثات شغال (الإصدار الحالي ' + (upd && upd.current) + ')');
   const info = await ev(() => azposNative.info()); ok(info.dbFile.startsWith(dataDir), 'مسار قاعدة البيانات صحيح');
   await p.click('.ub:has-text("المدير")'); await pin('1234'); await p.fill('#opcash', '300'); await p.click('text=فتح جلسة جديدة'); await w();
   console.log('2) طابعة شبكة (ESC/POS) وطباعة صامتة');

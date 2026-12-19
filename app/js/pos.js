@@ -54,7 +54,7 @@ function kitchenNote(){const o=curOrder();askText('🛎 ملاحظة للمطب�
 function waiterDialog(){const o=curOrder();modal('🧑‍🍳 النادل',`<div class="chips">${S.users.filter(u=>u.active).map(u=>`<button class="chip ${o.waiter===u.id?'on':''}" onclick="closeModal();setWaiter(${u.id})">${esc(u.name)}</button>`).join('')}</div>`)}
 function setWaiter(id){const o=curOrder();o.waiter=id;olog(o,'النادل: '+S.users.find(u=>u.id===id).name);saveOrder(o);drawOrder()}
 function wasteLine(){const o=curOrder(),l=o&&o.lines.find(x=>x.id===ui.sel);if(!l)return toast('اختر الصنف أولًا','warn');requirePerm('stock',u=>askText('🗑 فاقد — '+esc(l.name),'سبب الفاقد (الصنف هيتشال من الطلب ويتسجل هالك)',reason=>{
-  const p=prod(l.pid),q=l.qty,s=sentQty(o,l);if(p){const m={id:uid(),at:Date.now(),user:u.name,pid:p.id,name:p.name,qty:-q,type:'waste',ref:'فاقد من طلب #'+o.no,reason,cost:r2((l.cost||0)*q)};if(p.track){p.stock=r2(p.stock-q);persist('products',p)}S.stockLog.unshift(m);persist('stockLog',m)}
+  const p=prod(l.pid),q=l.qty,s=sentQty(o,l);if(hasRecipe(p))consumeRecipe([l],'waste','فاقد من طلب #'+o.no,reason);else if(p){const m={id:uid(),at:Date.now(),user:u.name,pid:p.id,name:p.name,qty:-q,type:'waste',ref:'فاقد من طلب #'+o.no,reason,cost:r2((l.cost||0)*q)};if(p.track){p.stock=r2(p.stock-q);persist('products',p)}S.stockLog.unshift(m);persist('stockLog',m)}
   recordVoid(o,l,q,s>0,u);if(s){o.kitchen.sent[l.id].qty=0}o.lines=o.lines.filter(x=>x!==l);olog(o,`فاقد ${l.name} ×${q} — ${reason}`);saveOrder(o);ui.sel=null;drawOrder();drawGrid();toast('تم تسجيل الفاقد','ok')},{chips:['وقع من الويتر','خطأ تحضير','العميل رفضه']}))}
 /* order panel */
 function drawOrder(){const o=curOrder(),el=$('#op');if(!el)return;const t=o?totals(o):null,ty=o?otype(o.type):otype(ui.nextType||defaultType()),tb=o&&table(o.table),w=o&&S.users.find(u=>u.id===o.waiter);
@@ -75,8 +75,8 @@ function drawOrder(){const o=curOrder(),el=$('#op');if(!el)return;const t=o?tota
 function scanEnter(){const q=ui.q.trim();if(!q)return;const v=visibleProducts();const p=S.products.find(p=>p.active&&p.barcode===q)||(v.length===1?v[0]:null);
   if(p){ui.q='';$('#q').value='';tapProduct(p.id)}else toast('لم يتم العثور على صنف بهذا الاسم/الباركود','err')}
 function tapProduct(id){const p=prod(id);if((p.mods||[]).some(g=>(S.modGroups.find(x=>x.id==g)||{}).active))return configure(id);addAndShow(p,[],'',1)}
-function addAndShow(p,mods,note,qty,replaceLine){const o=ensureOrder();if(replaceLine){o.lines=o.lines.filter(l=>l!==replaceLine)}
-  const l=addProduct(o,p,mods,note,qty);if(!l)return;ui.sel=l.id;ui.npBuf='';drawOrder();drawGrid();const el=$('#p'+p.id);if(el){el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')}}
+function addAndShow(p,mods,note,qty,replaceLine){const existed=curOrder(),o=ensureOrder();if(replaceLine){o.lines=o.lines.filter(l=>l!==replaceLine)}
+  const l=addProduct(o,p,mods,note,qty);if(!l){if(!existed&&!o.lines.length){S.orders=S.orders.filter(x=>x!==o);unpersist('orders',o.id);if(S.settings.seq===o.no){S.settings.seq--;saveSettings()}ui.orderId=null;drawOrder()}return}ui.sel=l.id;ui.npBuf='';drawOrder();drawGrid();const el=$('#p'+p.id);if(el){el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')}}
 
 /* ---------- product configurator (Odoo-like attributes + comments) ---------- */
 function configure(pid,line){const p=prod(pid),groups=(p.mods||[]).map(g=>S.modGroups.find(x=>x.id==g)).filter(g=>g&&g.active);

@@ -13,4 +13,8 @@ contextBridge.exposeInMainWorld('azposNative', {
   printers: () => call('print:list'),
   print: job => call('print:job', job),
   drawer: printer => call('print:drawer', printer),
+  checkUpdate: () => call('upd:check'),
+  downloadUpdate: () => call('upd:download'),
+  installUpdate: () => call('upd:install'),
+  onUpdate: (ev, cb) => ipcRenderer.on('upd:' + ev, (_e, v) => cb(v)),
 });

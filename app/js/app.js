@@ -33,3 +33,15 @@ setInterval(()=>{if(!isModal()&&ui.user){if(ui.page==='kitchen')renderKitchen();
 window.addEventListener('error',e=>{console.error(e.error||e.message);toast('⚠ خطأ غير متوقع: '+(e.message||''),'err')});
 (async function boot(){try{await loadState();applyTheme();renderLogin();if(IS_NATIVE)azposNative.autoBackup().catch(()=>{})}
   catch(e){console.error(e);$('#root').innerHTML=`<div class="empty big"><i>⚠</i>تعذر فتح قاعدة البيانات<br><small>${esc(e.message)}</small></div>`}})();
+/* ---------- update check: 15s after start and whenever the dashboard (home) opens ---------- */
+let updLast=0,updShown='';
+async function checkUpdates(manual){if(!IS_NATIVE||!azposNative.checkUpdate)return manual&&toast('التحقق من التحديثات متاح في نسخة الديسكتوب','warn');
+  if(!manual&&Date.now()-updLast<10*60e3)return;updLast=Date.now();const r=await azposNative.checkUpdate().catch(e=>({error:e.message}));
+  if(!r||!r.available){if(manual)toast(r&&r.error?'تعذر التحقق: '+r.error:r&&r.dev?'نسخة تطوير — التحقق يعمل في النسخة المثبتة':'أنت على آخر إصدار v'+APP_VERSION,r&&r.error?'err':'ok');return}
+  if(!manual&&updShown===r.version)return;updShown=r.version;if(isModal()&&!manual)return toast('🔔 تحديث جديد v'+r.version+' متاح','ok',{label:'عرض',fn:()=>updateDialog(r)});updateDialog(r)}
+function updateDialog(r){modal('🔔 تحديث جديد متاح',`<div class="c"><div class="okc blue">⬆</div><h3>AZPOS v${esc(r.version)}</h3><div class="help">النسخة الحالية v${APP_VERSION}</div></div>${r.notes?`<div class="lbl">الجديد في التحديث</div><div class="rcpt" style="white-space:pre-wrap;font-family:inherit">${esc(r.notes)}</div>`:''}
+  <div class="help mt">بياناتك محفوظة ومش بتتأثر بالتحديث.</div><div id="updp" class="mt"></div>`,`<button class="btn pri grow" id="updgo">${r.portable?'فتح صفحة التحميل':'⬇ تحميل وتثبيت التحديث'}</button><button class="btn gho" onclick="closeModal()">لاحقًا</button>`);
+  $('#updgo').onclick=async()=>{const b=$('#updgo');b.disabled=true;b.textContent='جاري التحميل…';const x=await azposNative.downloadUpdate().catch(e=>toast('فشل التحميل: '+e.message,'err'));if(x==='portable')closeModal()}}
+if(IS_NATIVE&&azposNative.onUpdate){azposNative.onUpdate('progress',v=>{const e=$('#updp');if(e)e.innerHTML=`<div class="bar"><i style="width:${v}%"></i></div><div class="help c">${v}%</div>`});
+  azposNative.onUpdate('ready',()=>{flush();modal('✅ التحديث جاهز','<p class="big-p">تم تحميل التحديث. البرنامج هيقفل ويتثبت التحديث ويفتح تاني.</p>',`<button class="btn pri" onclick="flush().then(()=>azposNative.installUpdate())">إعادة التشغيل والتثبيت الآن</button><button class="btn gho" onclick="closeModal()">عند الإغلاق</button>`)});
+  azposNative.onUpdate('error',m=>{const e=$('#updp');if(e)e.innerHTML='<span class="r">'+esc(m)+'</span>'});setTimeout(()=>checkUpdates(false),15000)}

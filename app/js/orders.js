@@ -21,11 +21,25 @@ function totals(o){const t=otype(o.type);const gross=sum(o.lines,l=>lineUnit(l)*
   return{gross,lineDisc:r2(gross-sub),sub,disc,service,tax,fee,total,cost:sum(o.lines,l=>(l.cost||0)*l.qty),qty:sum(o.lines,l=>l.qty)}}
 const paidSum=o=>sum(o.payments,p=>p.amount);
 const sameLine=(l,p,mods,note)=>l.pid===p.id&&l.note===note&&!l.disc&&l.mods.map(m=>m.id).sort().join()===mods.map(m=>m.id).sort().join();
-function stockOK(p,addQty,o){if(!p.track||S.settings.allowNegative)return true;const inOpen=S.orders.filter(x=>x.state==='open').reduce((s,x)=>s+sum(x.lines.filter(l=>l.pid===p.id),l=>l.qty),0);
+/* ---------- recipes (BoM) & units of measure ---------- */
+const hasRecipe=p=>!!(p&&p.recipe&&p.recipe.length);
+function convQty(qty,from,to){const a=uom(from),b=uom(to);if(a.cat&&b.cat&&a.cat!==b.cat)return NaN;return qty*a.ratio/b.ratio}
+function recipeCost(rec){return r2(sum(rec||[],r=>{const it=item(r.item);return it?convQty(+r.qty||0,r.uom,it.uom)*it.cost:0}))}
+const productCost=p=>hasRecipe(p)?recipeCost(p.recipe):(+p.cost||0);
+function recipeNeeds(lines){const need={};lines.forEach(l=>{const p=prod(l.pid);if(!hasRecipe(p))return;p.recipe.forEach(r=>{const it=item(r.item);if(it)need[it.id]=(need[it.id]||0)+convQty(+r.qty,r.uom,it.uom)*l.qty})});return need}
+function itemMove(it,qty,type,reason,ref='',unitCost){qty=Math.round(qty*1e4)/1e4;
+  if(type==='receive'&&unitCost>=0&&qty>0){const tot=Math.max(0,it.stock)*it.cost+qty*unitCost;it.cost=r2(tot/(Math.max(0,it.stock)+qty))} // average cost (AVCO)
+  const m={id:uid(),at:Date.now(),user:(ui.user||{}).name||'-',iid:it.id,name:it.name,uom:it.uom,qty,type,reason,ref,cost:r2(Math.abs(qty)*(type==='receive'&&unitCost>=0?unitCost:it.cost))};
+  it.stock=Math.round((it.stock+qty)*1e4)/1e4;S.stockLog.unshift(m);persist('stockLog',m);persist('stockItems',it);return m}
+function consumeRecipe(lines,type,ref,reason='',sign=-1){const need=recipeNeeds(lines);for(const iid in need){const it=item(iid);if(it&&need[iid])itemMove(it,sign*need[iid],type,reason,ref)}}
+function stockOK(p,addQty,o){if(hasRecipe(p)&&!S.settings.allowNegative){const open=S.orders.filter(x=>x.state==='open').flatMap(x=>x.lines);
+    const need=recipeNeeds([...open,{pid:p.id,qty:addQty}]);const short=Object.keys(need).map(item).filter(it=>it&&need[it.id]>it.stock+1e-9);
+    if(short.length){toast('خامات غير كافية: '+short.map(it=>it.name+' (متاح '+fmt(it.stock)+' '+uom(it.uom).name+')').join('، '),'warn');return false}return true}
+  if(!p.track||S.settings.allowNegative)return true;const inOpen=S.orders.filter(x=>x.state==='open').reduce((s,x)=>s+sum(x.lines.filter(l=>l.pid===p.id),l=>l.qty),0);
   if(inOpen+addQty>p.stock){toast(`الكمية المتاحة من ${p.name}: ${Math.max(0,p.stock-inOpen+ (o?0:0))}`,'warn');return false}return true}
 function addProduct(o,p,mods=[],note='',qty=1){if(!stockOK(p,qty,o))return null;
   let l=o.lines.find(l=>sameLine(l,p,mods,note));
-  if(l)l.qty+=qty;else{l={id:uid(),pid:p.id,name:p.name,cat:p.cat,price:p.price,cost:p.cost||0,mods,note,qty,disc:0};o.lines.push(l)}
+  if(l)l.qty+=qty;else{l={id:uid(),pid:p.id,name:p.name,cat:p.cat,price:p.price,cost:productCost(p),mods,note,qty,disc:0};o.lines.push(l)}
   saveOrder(o);return l}
 const sentQty=(o,l)=>o.kitchen.sent[l.id]?o.kitchen.sent[l.id].qty:0;
 /* set qty; reducing below what the kitchen already received requires 'void' permission */
@@ -63,7 +77,8 @@ function mergeOrders(src,dst){const all={};src.lines.forEach(l=>all[l.id]=l.qty)
 
 /* ---------- payment finalize (one DB transaction) ---------- */
 async function finalizeOrder(o){const t=totals(o);o.totals=t;o.state='paid';o.paidAt=Date.now();o.paidBy=ui.user.name;o.sessionId=o.sessionId||(curSession()||{}).id;
-  for(const l of o.lines){const p=prod(l.pid);if(p&&p.track){p.stock=r2(p.stock-l.qty);persist('products',p);
+  consumeRecipe(o.lines,'sale','#'+o.no);
+  for(const l of o.lines){const p=prod(l.pid);if(p&&p.track&&!hasRecipe(p)){p.stock=r2(p.stock-l.qty);persist('products',p);
     const m={id:uid(),at:Date.now(),user:ui.user.name,pid:p.id,name:p.name,qty:-l.qty,type:'sale',ref:'#'+o.no,cost:(l.cost||0)*l.qty};S.stockLog.unshift(m);persist('stockLog',m)}}
   if(otype(o.type).kind==='delivery'&&o.cust.phone){const c=S.customers.find(c=>c.phone===o.cust.phone),d={id:o.cust.phone,phone:o.cust.phone,name:o.cust.name,address:o.cust.address,zone:o.cust.zone};
     if(c)Object.assign(c,d);else S.customers.push(d);persist('customers',c||d)}
@@ -77,6 +92,7 @@ async function createRefund(o,picks,{reason,method,restock}){const lines=[];
   if(!lines.length)return null;const t=o.totals||totals(o);const ratio=t.sub?(t.total-t.fee)/t.sub:1;
   const amount=r2(sum(lines,l=>l.unit*l.qty)*ratio);const s=curSession();
   const R={id:uid(),no:++S.settings.retSeq,orderId:o.id,orderNo:o.no,at:Date.now(),user:ui.user.name,sessionId:s?s.id:null,lines,amount,method,reason,restock,cost:sum(lines,l=>l.cost*l.qty)};
+  consumeRecipe(lines,restock?'return':'waste','مرتجع / طلب #'+o.no,restock?'':'مرتجع غير صالح: '+reason,restock?1:-1);
   lines.forEach(l=>{o.refunded[l.lid]=(o.refunded[l.lid]||0)+l.qty;const p=prod(l.pid);
     if(p&&p.track){const m={id:uid(),at:Date.now(),user:ui.user.name,pid:p.id,name:p.name,qty:restock?l.qty:0,type:restock?'return':'waste',ref:'مرتجع #'+R.no+' / طلب #'+o.no,reason:restock?'':'مرتجع غير صالح: '+reason,cost:l.cost*l.qty};
       if(restock){p.stock=r2(p.stock+l.qty);persist('products',p)}else m.qty=-l.qty;S.stockLog.unshift(m);persist('stockLog',m)}});

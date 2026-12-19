@@ -1,7 +1,7 @@
 {
   "name": "azpos",
   "productName": "AZPOS",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "AZPOS — نظام نقاط بيع للمطاعم يعمل أوفلاين (AZ TECH)",
   "main": "electron/main.js",
   "author": "AZ TECH",
@@ -14,10 +14,12 @@
     "dist": "npm run build:html && electron-builder --win --x64",
     "postinstall": "electron-builder install-app-deps",
     "test:db": "node scripts/run-electron-node.js tests/db.test.js",
-    "test:e2e": "npm run build:html && node tests/e2e.test.js"
+    "test:e2e": "npm run build:html && node tests/e2e.test.js",
+    "release": "node scripts/release.js"
   },
   "dependencies": {
-    "better-sqlite3": "^11.8.1"
+    "better-sqlite3": "^11.8.1",
+    "electron-updater": "^6.8.11"
   },
   "devDependencies": {
     "electron": "^33.4.0",
@@ -74,6 +76,18 @@
       "category": "Office"
     },
     "afterPack": "scripts/after-pack.js",
-    "npmRebuild": true
+    "npmRebuild": true,
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "amr-101",
+        "repo": "azpos",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/amr-101/azpos.git"
   }
 }

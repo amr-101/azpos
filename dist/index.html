@@ -122,6 +122,7 @@ button{font:inherit;cursor:pointer;border:0;color:inherit;background:none}button
 #toasts{position:fixed;top:16px;left:50%;transform:translateX(-50%);display:grid;gap:8px;z-index:95;justify-items:center;pointer-events:none}.toast{pointer-events:auto;background:var(--ink);color:#fff;padding:11px 16px;border-radius:12px;box-shadow:var(--sh);font-weight:600;display:flex;gap:12px;align-items:center;animation:up .2s;max-width:90vw}.toast.ok{background:var(--green)}.toast.err{background:var(--red)}.toast.warn{background:var(--amber)}.toast button{background:rgba(255,255,255,.22);padding:4px 10px;border-radius:8px;font-weight:800}
 @media (max-width:1150px){.regb{grid-template-columns:minmax(0,1fr) 330px}.ab{min-width:84px;font-size:12px;flex-direction:column;gap:2px}.osplit{grid-template-columns:1fr}.odet{max-height:45vh}.orow{grid-template-columns:50px 1fr 1fr 1fr}.orow div:nth-child(3),.orow div:nth-child(4),.orow div:nth-child(5){display:none}.hinfo{display:none}.rsplit{grid-template-columns:220px 1fr}.payscr,.two{grid-template-columns:1fr}}
 @media print{body{overflow:visible}}
+.bar{height:10px;border-radius:5px;background:#ebe9f3;overflow:hidden}.bar i{display:block;height:100%;background:var(--blue);transition:width .3s}
 </style>
 </head>
 <body>
@@ -129,7 +130,7 @@ button{font:inherit;cursor:pointer;border:0;color:inherit;background:none}button
 <script>/* ===== core.js ===== */
 /* ================= AZPOS core: utils, storage, state, permissions, dialogs ================= */
 'use strict';
-const APP_VERSION='1.0.0';
+const APP_VERSION='1.0.1'; // injected from package.json by scripts/build-html.js
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -234,9 +235,9 @@ async function seedData(){const pin=await hashPin('1234'),pin2=await hashPin('11
   notes:[{id:1,text:'بدون بصل',cats:[],active:true},{id:2,text:'حار',cats:[],active:true},{id:3,text:'بدون صوص',cats:[],active:true},{id:4,text:'بدون مخلل',cats:[1],active:true},{id:5,text:'مقرمش',cats:[],active:true},{id:6,text:'بدون ثلج',cats:[3],active:true}],
   products:[
    {id:1,name:'تيكا دجاج',cat:1,price:85,cost:43,emoji:'🌯',image:'',barcode:'1001',stock:30,track:true,fav:true,active:true,mods:[1,2]},
-   {id:2,name:'تيكا لحمة',cat:1,price:110,cost:58,emoji:'🥙',image:'',barcode:'1002',stock:24,track:true,fav:true,active:true,mods:[1,2]},
-   {id:3,name:'ساندوتش فراخ',cat:1,price:75,cost:36,emoji:'🌮',image:'',barcode:'1003',stock:32,track:true,fav:false,active:true,mods:[2]},
-   {id:4,name:'وجبة تيكا',cat:2,price:145,cost:78,emoji:'🍱',image:'',barcode:'2001',stock:18,track:true,fav:true,active:true,mods:[3]},
+   {id:2,name:'تيكا لحمة',cat:1,price:110,cost:58,emoji:'🥙',image:'',barcode:'1002',stock:0,track:false,fav:true,active:true,mods:[1,2],recipe:[{item:2,qty:150,uom:'g'},{item:3,qty:1,uom:'pc'},{item:5,qty:30,uom:'ml'}]},
+   {id:3,name:'ساندوتش فراخ',cat:1,price:75,cost:36,emoji:'🌮',image:'',barcode:'1003',stock:0,track:false,fav:false,active:true,mods:[2],recipe:[{item:1,qty:120,uom:'g'},{item:3,qty:1,uom:'pc'},{item:5,qty:20,uom:'ml'}]},
+   {id:4,name:'وجبة تيكا',cat:2,price:145,cost:78,emoji:'🍱',image:'',barcode:'2001',stock:0,track:false,fav:true,active:true,mods:[3],recipe:[{item:1,qty:200,uom:'g'},{item:3,qty:1,uom:'pc'},{item:6,qty:250,uom:'g'},{item:7,qty:30,uom:'ml'},{item:8,qty:1,uom:'pc'}]},
    {id:5,name:'وجبة عائلية',cat:2,price:320,cost:178,emoji:'🍗',image:'',barcode:'2002',stock:9,track:true,fav:false,active:true,mods:[3]},
    {id:6,name:'بطاطس',cat:4,price:30,cost:12,emoji:'🍟',image:'',barcode:'4001',stock:50,track:true,fav:true,active:true,mods:[1]},
    {id:7,name:'كولا',cat:3,price:20,cost:10,emoji:'🥤',image:'',barcode:'3001',stock:60,track:true,fav:true,active:true,mods:[]},
@@ -251,15 +252,21 @@ async function seedData(){const pin=await hashPin('1234'),pin2=await hashPin('11
   drivers:[{id:1,name:'محمد حسن',phone:'01011111111',active:true},{id:2,name:'أحمد علي',phone:'01022222222',active:true}],
   customers:[{id:'01055555555',phone:'01055555555',name:'عميل تجريبي',address:'شارع طه حسين، عمارة 5',zone:1}],
   coupons:[{id:1,code:'WELCOME10',type:'pct',value:10,active:true},{id:2,code:'VIP50',type:'amt',value:50,active:true}],voids:[],
+  uoms:[{id:'kg',name:'كيلو',cat:'وزن',ratio:1,active:true},{id:'g',name:'جرام',cat:'وزن',ratio:0.001,active:true},{id:'l',name:'لتر',cat:'حجم',ratio:1,active:true},{id:'ml',name:'مللي',cat:'حجم',ratio:0.001,active:true},{id:'pc',name:'قطعة',cat:'عدد',ratio:1,active:true},{id:'dz',name:'دستة',cat:'عدد',ratio:12,active:true}],
+  stockCats:[{id:1,name:'لحوم ودواجن',active:true},{id:2,name:'خبز وتغليف',active:true},{id:3,name:'صوصات وألبان',active:true},{id:4,name:'خضار وزيوت',active:true}],
+  stockItems:[{id:1,name:'صدور فراخ',cat:1,uom:'kg',cost:180,stock:20,min:3,active:true},{id:2,name:'لحم بقري',cat:1,uom:'kg',cost:380,stock:10,min:2,active:true},{id:3,name:'خبز صاج',cat:2,uom:'pc',cost:2,stock:300,min:50,active:true},
+   {id:4,name:'جبنة شيدر',cat:3,uom:'kg',cost:300,stock:5,min:1,active:true},{id:5,name:'صوص ثومية',cat:3,uom:'l',cost:60,stock:8,min:2,active:true},{id:6,name:'بطاطس',cat:4,uom:'kg',cost:25,stock:40,min:10,active:true},{id:7,name:'زيت قلي',cat:4,uom:'l',cost:70,stock:20,min:5,active:true},{id:8,name:'علبة تغليف',cat:2,uom:'pc',cost:3,stock:400,min:50,active:true}],
   printers:[],sessions:[],orders:[],returns:[],stockLog:[],audit:[],printJobs:[]
  }}
-const COLS=['coupons','voids','roles','users','categories','modGroups','notes','products','orderTypes','floors','tables','payments','zones','drivers','customers','printers','sessions','orders','returns','stockLog','audit','printJobs'];
+const COLS=['uoms','stockCats','stockItems','coupons','voids','roles','users','categories','modGroups','notes','products','orderTypes','floors','tables','payments','zones','drivers','customers','printers','sessions','orders','returns','stockLog','audit','printJobs'];
 async function loadState(){const {cols,files}=await Store.load();FILES=files||{};
   if(!cols.settings||!cols.settings.length){S=await seedData();persist('settings',S.settings);COLS.forEach(c=>persist(c));await flush();return}
   const seed=await seedData();S={settings:{...seed.settings,...cols.settings[0]}};
   COLS.forEach(c=>S[c]=cols[c]||[]);
   S.orders.sort((a,b)=>b.at-a.at);S.audit.sort((a,b)=>b.at-a.at);S.stockLog.sort((a,b)=>b.at-a.at);S.printJobs.sort((a,b)=>b.at-a.at);S.returns.sort((a,b)=>b.at-a.at);S.voids.sort((a,b)=>b.at-a.at)}
 const prod=id=>S.products.find(p=>p.id==id);
+const item=id=>S.stockItems.find(x=>x.id==id);
+const uom=id=>S.uoms.find(u=>u.id===id)||{id,name:id,ratio:1,cat:''};
 const cat=id=>S.categories.find(c=>c.id==id);
 const ord=id=>S.orders.find(o=>o.id===id);
 const zone=id=>S.zones.find(z=>z.id==id);
@@ -294,11 +301,25 @@ function totals(o){const t=otype(o.type);const gross=sum(o.lines,l=>lineUnit(l)*
   return{gross,lineDisc:r2(gross-sub),sub,disc,service,tax,fee,total,cost:sum(o.lines,l=>(l.cost||0)*l.qty),qty:sum(o.lines,l=>l.qty)}}
 const paidSum=o=>sum(o.payments,p=>p.amount);
 const sameLine=(l,p,mods,note)=>l.pid===p.id&&l.note===note&&!l.disc&&l.mods.map(m=>m.id).sort().join()===mods.map(m=>m.id).sort().join();
-function stockOK(p,addQty,o){if(!p.track||S.settings.allowNegative)return true;const inOpen=S.orders.filter(x=>x.state==='open').reduce((s,x)=>s+sum(x.lines.filter(l=>l.pid===p.id),l=>l.qty),0);
+/* ---------- recipes (BoM) & units of measure ---------- */
+const hasRecipe=p=>!!(p&&p.recipe&&p.recipe.length);
+function convQty(qty,from,to){const a=uom(from),b=uom(to);if(a.cat&&b.cat&&a.cat!==b.cat)return NaN;return qty*a.ratio/b.ratio}
+function recipeCost(rec){return r2(sum(rec||[],r=>{const it=item(r.item);return it?convQty(+r.qty||0,r.uom,it.uom)*it.cost:0}))}
+const productCost=p=>hasRecipe(p)?recipeCost(p.recipe):(+p.cost||0);
+function recipeNeeds(lines){const need={};lines.forEach(l=>{const p=prod(l.pid);if(!hasRecipe(p))return;p.recipe.forEach(r=>{const it=item(r.item);if(it)need[it.id]=(need[it.id]||0)+convQty(+r.qty,r.uom,it.uom)*l.qty})});return need}
+function itemMove(it,qty,type,reason,ref='',unitCost){qty=Math.round(qty*1e4)/1e4;
+  if(type==='receive'&&unitCost>=0&&qty>0){const tot=Math.max(0,it.stock)*it.cost+qty*unitCost;it.cost=r2(tot/(Math.max(0,it.stock)+qty))} // average cost (AVCO)
+  const m={id:uid(),at:Date.now(),user:(ui.user||{}).name||'-',iid:it.id,name:it.name,uom:it.uom,qty,type,reason,ref,cost:r2(Math.abs(qty)*(type==='receive'&&unitCost>=0?unitCost:it.cost))};
+  it.stock=Math.round((it.stock+qty)*1e4)/1e4;S.stockLog.unshift(m);persist('stockLog',m);persist('stockItems',it);return m}
+function consumeRecipe(lines,type,ref,reason='',sign=-1){const need=recipeNeeds(lines);for(const iid in need){const it=item(iid);if(it&&need[iid])itemMove(it,sign*need[iid],type,reason,ref)}}
+function stockOK(p,addQty,o){if(hasRecipe(p)&&!S.settings.allowNegative){const open=S.orders.filter(x=>x.state==='open').flatMap(x=>x.lines);
+    const need=recipeNeeds([...open,{pid:p.id,qty:addQty}]);const short=Object.keys(need).map(item).filter(it=>it&&need[it.id]>it.stock+1e-9);
+    if(short.length){toast('خامات غير كافية: '+short.map(it=>it.name+' (متاح '+fmt(it.stock)+' '+uom(it.uom).name+')').join('، '),'warn');return false}return true}
+  if(!p.track||S.settings.allowNegative)return true;const inOpen=S.orders.filter(x=>x.state==='open').reduce((s,x)=>s+sum(x.lines.filter(l=>l.pid===p.id),l=>l.qty),0);
   if(inOpen+addQty>p.stock){toast(`الكمية المتاحة من ${p.name}: ${Math.max(0,p.stock-inOpen+ (o?0:0))}`,'warn');return false}return true}
 function addProduct(o,p,mods=[],note='',qty=1){if(!stockOK(p,qty,o))return null;
   let l=o.lines.find(l=>sameLine(l,p,mods,note));
-  if(l)l.qty+=qty;else{l={id:uid(),pid:p.id,name:p.name,cat:p.cat,price:p.price,cost:p.cost||0,mods,note,qty,disc:0};o.lines.push(l)}
+  if(l)l.qty+=qty;else{l={id:uid(),pid:p.id,name:p.name,cat:p.cat,price:p.price,cost:productCost(p),mods,note,qty,disc:0};o.lines.push(l)}
   saveOrder(o);return l}
 const sentQty=(o,l)=>o.kitchen.sent[l.id]?o.kitchen.sent[l.id].qty:0;
 /* set qty; reducing below what the kitchen already received requires 'void' permission */
@@ -336,7 +357,8 @@ function mergeOrders(src,dst){const all={};src.lines.forEach(l=>all[l.id]=l.qty)
 
 /* ---------- payment finalize (one DB transaction) ---------- */
 async function finalizeOrder(o){const t=totals(o);o.totals=t;o.state='paid';o.paidAt=Date.now();o.paidBy=ui.user.name;o.sessionId=o.sessionId||(curSession()||{}).id;
-  for(const l of o.lines){const p=prod(l.pid);if(p&&p.track){p.stock=r2(p.stock-l.qty);persist('products',p);
+  consumeRecipe(o.lines,'sale','#'+o.no);
+  for(const l of o.lines){const p=prod(l.pid);if(p&&p.track&&!hasRecipe(p)){p.stock=r2(p.stock-l.qty);persist('products',p);
     const m={id:uid(),at:Date.now(),user:ui.user.name,pid:p.id,name:p.name,qty:-l.qty,type:'sale',ref:'#'+o.no,cost:(l.cost||0)*l.qty};S.stockLog.unshift(m);persist('stockLog',m)}}
   if(otype(o.type).kind==='delivery'&&o.cust.phone){const c=S.customers.find(c=>c.phone===o.cust.phone),d={id:o.cust.phone,phone:o.cust.phone,name:o.cust.name,address:o.cust.address,zone:o.cust.zone};
     if(c)Object.assign(c,d);else S.customers.push(d);persist('customers',c||d)}
@@ -350,6 +372,7 @@ async function createRefund(o,picks,{reason,method,restock}){const lines=[];
   if(!lines.length)return null;const t=o.totals||totals(o);const ratio=t.sub?(t.total-t.fee)/t.sub:1;
   const amount=r2(sum(lines,l=>l.unit*l.qty)*ratio);const s=curSession();
   const R={id:uid(),no:++S.settings.retSeq,orderId:o.id,orderNo:o.no,at:Date.now(),user:ui.user.name,sessionId:s?s.id:null,lines,amount,method,reason,restock,cost:sum(lines,l=>l.cost*l.qty)};
+  consumeRecipe(lines,restock?'return':'waste','مرتجع / طلب #'+o.no,restock?'':'مرتجع غير صالح: '+reason,restock?1:-1);
   lines.forEach(l=>{o.refunded[l.lid]=(o.refunded[l.lid]||0)+l.qty;const p=prod(l.pid);
     if(p&&p.track){const m={id:uid(),at:Date.now(),user:ui.user.name,pid:p.id,name:p.name,qty:restock?l.qty:0,type:restock?'return':'waste',ref:'مرتجع #'+R.no+' / طلب #'+o.no,reason:restock?'':'مرتجع غير صالح: '+reason,cost:l.cost*l.qty};
       if(restock){p.stock=r2(p.stock+l.qty);persist('products',p)}else m.qty=-l.qty;S.stockLog.unshift(m);persist('stockLog',m)}});
@@ -464,7 +487,7 @@ function kitchenNote(){const o=curOrder();askText('🛎 ملاحظة للمطب�
 function waiterDialog(){const o=curOrder();modal('🧑‍🍳 النادل',`<div class="chips">${S.users.filter(u=>u.active).map(u=>`<button class="chip ${o.waiter===u.id?'on':''}" onclick="closeModal();setWaiter(${u.id})">${esc(u.name)}</button>`).join('')}</div>`)}
 function setWaiter(id){const o=curOrder();o.waiter=id;olog(o,'النادل: '+S.users.find(u=>u.id===id).name);saveOrder(o);drawOrder()}
 function wasteLine(){const o=curOrder(),l=o&&o.lines.find(x=>x.id===ui.sel);if(!l)return toast('اختر الصنف أولًا','warn');requirePerm('stock',u=>askText('🗑 فاقد — '+esc(l.name),'سبب الفاقد (الصنف هيتشال من الطلب ويتسجل هالك)',reason=>{
-  const p=prod(l.pid),q=l.qty,s=sentQty(o,l);if(p){const m={id:uid(),at:Date.now(),user:u.name,pid:p.id,name:p.name,qty:-q,type:'waste',ref:'فاقد من طلب #'+o.no,reason,cost:r2((l.cost||0)*q)};if(p.track){p.stock=r2(p.stock-q);persist('products',p)}S.stockLog.unshift(m);persist('stockLog',m)}
+  const p=prod(l.pid),q=l.qty,s=sentQty(o,l);if(hasRecipe(p))consumeRecipe([l],'waste','فاقد من طلب #'+o.no,reason);else if(p){const m={id:uid(),at:Date.now(),user:u.name,pid:p.id,name:p.name,qty:-q,type:'waste',ref:'فاقد من طلب #'+o.no,reason,cost:r2((l.cost||0)*q)};if(p.track){p.stock=r2(p.stock-q);persist('products',p)}S.stockLog.unshift(m);persist('stockLog',m)}
   recordVoid(o,l,q,s>0,u);if(s){o.kitchen.sent[l.id].qty=0}o.lines=o.lines.filter(x=>x!==l);olog(o,`فاقد ${l.name} ×${q} — ${reason}`);saveOrder(o);ui.sel=null;drawOrder();drawGrid();toast('تم تسجيل الفاقد','ok')},{chips:['وقع من الويتر','خطأ تحضير','العميل رفضه']}))}
 /* order panel */
 function drawOrder(){const o=curOrder(),el=$('#op');if(!el)return;const t=o?totals(o):null,ty=o?otype(o.type):otype(ui.nextType||defaultType()),tb=o&&table(o.table),w=o&&S.users.find(u=>u.id===o.waiter);
@@ -485,8 +508,8 @@ function drawOrder(){const o=curOrder(),el=$('#op');if(!el)return;const t=o?tota
 function scanEnter(){const q=ui.q.trim();if(!q)return;const v=visibleProducts();const p=S.products.find(p=>p.active&&p.barcode===q)||(v.length===1?v[0]:null);
   if(p){ui.q='';$('#q').value='';tapProduct(p.id)}else toast('لم يتم العثور على صنف بهذا الاسم/الباركود','err')}
 function tapProduct(id){const p=prod(id);if((p.mods||[]).some(g=>(S.modGroups.find(x=>x.id==g)||{}).active))return configure(id);addAndShow(p,[],'',1)}
-function addAndShow(p,mods,note,qty,replaceLine){const o=ensureOrder();if(replaceLine){o.lines=o.lines.filter(l=>l!==replaceLine)}
-  const l=addProduct(o,p,mods,note,qty);if(!l)return;ui.sel=l.id;ui.npBuf='';drawOrder();drawGrid();const el=$('#p'+p.id);if(el){el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')}}
+function addAndShow(p,mods,note,qty,replaceLine){const existed=curOrder(),o=ensureOrder();if(replaceLine){o.lines=o.lines.filter(l=>l!==replaceLine)}
+  const l=addProduct(o,p,mods,note,qty);if(!l){if(!existed&&!o.lines.length){S.orders=S.orders.filter(x=>x!==o);unpersist('orders',o.id);if(S.settings.seq===o.no){S.settings.seq--;saveSettings()}ui.orderId=null;drawOrder()}return}ui.sel=l.id;ui.npBuf='';drawOrder();drawGrid();const el=$('#p'+p.id);if(el){el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')}}
 
 /* ---------- product configurator (Odoo-like attributes + comments) ---------- */
 function configure(pid,line){const p=prod(pid),groups=(p.mods||[]).map(g=>S.modGroups.find(x=>x.id==g)).filter(g=>g&&g.active);
@@ -653,14 +676,14 @@ function pickUser(id){const u=S.users.find(x=>x.id===id);ui.pinUser=id;ui.pin=''
 function login(u){ui.user=u;ui.pinCb=null;u.lastLogin=Date.now();persist('users',u);audit('تسجيل دخول','',u);flush();go('home')}
 function lockScreen(){ui.user=null;ui.orderId=null;ui.page='login';renderLogin()}
 /* session home (like the reference: user card + 4 tiles + session info) */
-function renderHome(){const s=curSession(),u=ui.user,c=s?sessionCash(s):null;
+function renderHome(){const s=curSession(),u=ui.user,c=s?sessionCash(s):null,last=S.sessions.find(x=>x.status==='closed');setTimeout(()=>checkUpdates(false),400);
   $('#root').innerHTML=`<div class="home"><button class="hm" onclick="navDrawer()" aria-label="القائمة">☰</button><div class="hwrap">
    <div class="hcard"><div class="hu"><span class="av xl">${imgURL(u.image)?`<img src="${imgURL(u.image)}">`:esc(u.name[0])}</span><b>${esc(u.name)}</b><small>${esc(role(u).name||'')}</small></div>
     <div class="hdate">${new Date().toLocaleString('ar-EG',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</div>
     ${s?`<div class="tiles"><button class="tile" onclick="go(tablesOn()?'floor':'pos')"><i>➜]</i>استكمال الجلسة</button><button class="tile" onclick="go('session')"><i>☰⇄</i>إنهاء الجلسة</button>
-     <button class="tile" onclick="openDrawer()"><i>📥</i>فتح الدرج</button><button class="tile red" onclick="lockScreen()"><i>🔒</i>إغلاق</button></div>`
+     <button class="tile" onclick="openDrawer()"><i>📥</i>فتح الدرج</button><button class="tile red" onclick="lockScreen()"><i>🔒</i>إغلاق</button></div>${last?`<div class="pad"><button class="btn gho w" onclick="printZ('${last.id}')">🖨 إعادة طباعة تقرير نهاية الجلسة #${last.no}</button></div>`:''}`
     :`<div class="pad"><div class="fld"><label>النقدية الافتتاحية في الدرج</label><input id="opcash" class="inp xl" type="number" min="0" value="${(S.sessions[0]&&S.sessions[0].counted)||0}" autofocus></div><input id="opnote" class="inp mt" placeholder="ملاحظة (اختياري)">
-     <button class="btn pri w xl-btn mt" onclick="openSession()">🔓 فتح جلسة جديدة</button><div class="tiles mt"><button class="tile" onclick="go('reports')"><i>📊</i>التقارير</button><button class="tile red" onclick="lockScreen()"><i>🔒</i>إغلاق</button></div></div>`}</div>
+     <button class="btn pri w xl-btn mt" onclick="openSession()">🔓 فتح جلسة جديدة</button><div class="tiles mt"><button class="tile" onclick="go('reports')"><i>📊</i>التقارير</button><button class="tile red" onclick="lockScreen()"><i>🔒</i>إغلاق</button></div>${last?`<button class="btn gho w mt" id="zre" onclick="printZ('${last.id}')">🖨 إعادة طباعة تقرير نهاية الجلسة #${last.no}</button>`:''}</div>`}</div>
    <div class="hinfo">${[['نوع نقطة البيع','نقطة البيع'],['الشركة',esc(S.settings.name)],['نقطة البيع',esc(posName())],['قاعدة البيانات',IS_NATIVE?'محلية (SQLite) — تعمل أوفلاين':'المتصفح (IndexedDB)'],
      ['حالة الجلسة',s?'<b class="g">مفتوحة</b>':'<b class="r">مغلقة</b>'],['رقم الجلسة',s?'#'+s.no:'—'],['بداية الجلسة',s?dtime(s.openedAt)+' — '+esc(s.openedBy):'—'],['النقدية المتوقعة',c?money(c.expected):'—'],['طلبات مفتوحة',openOrders().length]]
      .map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join('')}</div></div></div>`;
@@ -679,7 +702,7 @@ function renderSession(){const s=curSession();
     <div class="row pad"><button class="btn gho" onclick="cashMove('in')">⬇ إيداع نقدية</button><button class="btn gho" onclick="cashMove('out')">⬆ سحب / مصروف</button><button class="btn gho" onclick="openDrawer()">⏏ فتح الدرج</button></div>
     ${s.moves.length?`<table class="tbl">${s.moves.map(m=>`<tr><td>${m.type==='in'?'⬇ إيداع':'⬆ سحب'}</td><td>${esc(m.reason)}</td><td>${esc(m.by)} ${time(m.at)}</td><td class="l">${money(m.amount)}</td></tr>`).join('')}</table>`:''}</div>
    <div class="card"><div class="sec"><h3>💳 حسب طريقة الدفع</h3></div><table class="tbl">${Object.entries(byPm).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="l">${money(v)}</td></tr>`).join('')||'<tr><td class="help">لا توجد مبيعات بعد</td></tr>'}</table>
-    <div class="pad"><button class="btn dan w xl-btn" onclick="closeSessionDialog()">🔒 إغلاق الجلسة (تقفيل الوردية)</button>${open.length?`<div class="help mt warn-t">يوجد ${open.length} طلب مفتوح — يجب دفعها أو إلغاؤها قبل الإغلاق.</div>`:''}</div></div></div>
+    <div class="pad"><button class="btn gho w mb" onclick="printZ('${s.id}')">🖨 طباعة تقرير الجلسة الحالي (X)</button><button class="btn dan w xl-btn" onclick="closeSessionDialog()">🔒 إنهاء الجلسة وطباعة التقرير النهائي</button>${open.length?`<div class="help mt warn-t">يوجد ${open.length} طلب مفتوح — يجب دفعها أو إلغاؤها قبل الإغلاق.</div>`:''}</div></div></div>
    <div class="card mt"><div class="sec"><h3>سجل الجلسات</h3></div>${sessTable(S.sessions.slice(0,15))}</div></div>`}
 function sessTable(ss){return`<table class="tbl"><tr><th>#</th><th>الفتح</th><th>الإغلاق</th><th>افتتاحي</th><th>متوقع</th><th>فعلي</th><th>الفرق</th><th></th></tr>${ss.map(s=>`<tr><td>${s.no}</td><td>${dtime(s.openedAt)}<div class="help">${esc(s.openedBy)}</div></td><td>${s.closedAt?dtime(s.closedAt)+'<div class="help">'+esc(s.closedBy)+'</div>':'<span class="st ready">مفتوحة</span>'}</td><td>${fmt(s.opening)}</td><td>${s.closedAt?fmt(s.expected):'-'}</td><td>${s.closedAt?fmt(s.counted):'-'}</td><td class="${s.diff<0?'r':s.diff>0?'g':''}">${s.closedAt?fmt(s.diff):'-'}</td><td>${s.closedAt?`<button class="btn sm gho" onclick="printZ('${s.id}')">🖨 Z</button>`:''}</td></tr>`).join('')}</table>`}
 function openSession(){const v=+$('#opcash').value;if(!(v>=0))return toast('أدخل مبلغًا صحيحًا','err');
@@ -690,7 +713,7 @@ function cashMove(type){requirePerm('cash',u=>{modal(type==='in'?'⬇ إيداع
   `<button class="btn pri" id="cmok">حفظ</button><button class="btn gho" onclick="closeModal()">إلغاء</button>`);
   $('#cmok').onclick=()=>{const a=+$('#cmv').value,r=$('#cmr').value.trim();if(!(a>0)||!r)return toast('المبلغ والسبب مطلوبان','err');const s=curSession();
     s.moves.push({id:uid(),type,amount:r2(a),reason:r,by:u.name,at:Date.now()});persist('sessions',s);audit((type==='in'?'إيداع ':'سحب ')+money(a)+' — '+r,'',u);closeModal();renderSession();toast('تم التسجيل','ok')}})}
-function closeSessionDialog(){if(openOrders().length)return toast('يوجد طلبات مفتوحة — ادفعها أو ألغها أولًا','err');requirePerm('close',u=>{const s=curSession(),c=sessionCash(s),den=[200,100,50,20,10,5,1,0.5],cnt={};
+function closeSessionDialog(){openOrders().filter(o=>!o.lines.length&&!o.kitchen.version).forEach(o=>{o.state='cancelled';olog(o,'إغلاق طلب فارغ مع تقفيل الجلسة');saveOrder(o)});if(openOrders().length)return toast('يوجد طلبات مفتوحة — ادفعها أو ألغها أولًا','err');requirePerm('close',u=>{const s=curSession(),c=sessionCash(s),den=[200,100,50,20,10,5,1,0.5],cnt={};
   const draw=()=>{const counted=den.reduce((a,d)=>a+d*(cnt[d]||0),0)+(+cnt.other||0),diff=r2(counted-c.expected);
    modal('🔒 إغلاق الجلسة #'+s.no,`<div class="help mb">عدّ النقدية في الدرج (أو اكتب الإجمالي مباشرة في "أخرى").</div><div class="den">${den.map(d=>`<label>${d}<input type="number" min="0" data-d="${d}" value="${cnt[d]||''}" placeholder="0"></label>`).join('')}<label>أخرى<input type="number" data-d="other" value="${cnt.other||''}" placeholder="0"></label></div>
    <div class="tl mt"><span>المتوقع</span><b>${money(c.expected)}</b></div><div class="tl"><span>الفعلي</span><b>${money(counted)}</b></div><div class="tl fin ${diff<0?'r':diff>0?'g':''}"><span>الفرق</span><span>${money(diff)}</span></div>`,
@@ -785,25 +808,49 @@ function renderKitchen(){const tk=[];S.orders.forEach(o=>{if(o.state!=='cancelle
   :'<div class="empty big"><i>👨‍🍳</i>لا توجد طلبات قيد التحضير</div>'}</div>`}
 function ticketDone(oid,key){const o=ord(oid);o.tickets.find(t=>t.key===key).done=true;if(o.tickets.every(t=>t.done)&&o.stage==='preparing'){o.stage='ready';olog(o,'المطبخ: جاهز')}saveOrder(o);renderKitchen();toast('#'+o.no+(o.stage==='ready'?' جاهز ✓':''),'ok')}
 
-/* ---------- inventory & waste ---------- */
-function renderInventory(){const f=ui.invf||(ui.invf={q:'',low:false,from:dayKey(Date.now()-29*864e5),to:dayKey(Date.now()),type:''});const ps=S.products.filter(p=>p.track&&(!f.q||p.name.includes(f.q))&&(!f.low||p.stock<=5));
-  const log=S.stockLog.filter(m=>inRange(m.at,f)&&(!f.type||m.type===f.type));const T={sale:'بيع',receive:'إضافة',count:'جرد',waste:'هالك',return:'مرتجع'};
-  $('#page').innerHTML=`<div class="content"><div class="two"><div class="card"><div class="sec"><h3>📦 أرصدة الأصناف</h3><div class="search sm"><input placeholder="بحث" value="${esc(f.q)}" id="iq" oninput="ui.invf.q=this.value;keepFocus(renderInventory,'iq')"></div><label class="row help"><input type="checkbox" ${f.low?'checked':''} onchange="ui.invf.low=this.checked;renderInventory()"> الناقص فقط</label></div>
-   <table class="tbl"><tr><th>الصنف</th><th>الرصيد</th>${can('cost')?'<th>التكلفة</th><th>القيمة</th>':''}<th></th></tr>${ps.map(p=>`<tr><td>${p.emoji||''} <b>${esc(p.name)}</b></td><td><b class="${p.stock<=0?'r':p.stock<=5?'warn-t':''}">${fmt(p.stock)}</b></td>${can('cost')?`<td>${fmt(p.cost)}</td><td>${fmt(p.cost*p.stock)}</td>`:''}
-   <td class="nowrap"><button class="btn sm gho" onclick="stockDialog(${p.id},'receive')">＋ إضافة</button><button class="btn sm gho" onclick="stockDialog(${p.id},'count')">⚖ جرد</button><button class="btn sm dan" onclick="stockDialog(${p.id},'waste')">🗑 هالك</button></td></tr>`).join('')}</table></div>
-   <div class="card"><div class="sec"><h3>🧾 حركة المخزون</h3></div><div class="fbar pad">${dateBar(f,'ui.invf')}<select class="inp sm" onchange="ui.invf.type=this.value;renderInventory()"><option value="">كل الحركات</option>${Object.entries(T).map(([k,v])=>`<option value="${k}" ${f.type===k?'selected':''}>${v}</option>`).join('')}</select></div>
-   ${f.type==='waste'||!f.type?`<div class="pad help">إجمالي تكلفة الهالك في الفترة: <b class="r">${money(sum(log.filter(m=>m.type==='waste'),m=>m.cost))}</b></div>`:''}
-   <table class="tbl"><tr><th>الوقت</th><th>الصنف</th><th>الحركة</th><th>الكمية</th><th>السبب/المرجع</th><th>المستخدم</th></tr>${log.slice(0,200).map(m=>`<tr><td>${dtime(m.at)}</td><td>${esc(m.name)}</td><td><span class="st ${m.type==='waste'?'cancelled':m.type==='sale'?'':'ready'}">${T[m.type]}</span></td><td class="${m.qty<0?'r':'g'}">${m.qty>0?'+':''}${fmt(m.qty)}</td><td class="help">${esc(m.reason||m.ref||'')}</td><td>${esc(m.user)}</td></tr>`).join('')}</table></div></div></div>`}
-function stockDialog(pid,type){const p=prod(pid),L={receive:'＋ إضافة كمية',count:'⚖ جرد (الرصيد الفعلي)',waste:'🗑 تسجيل هالك'};requirePerm('stock',()=>{
-  modal(L[type]+' — '+esc(p.name),`<div class="help mb">الرصيد الحالي: <b>${fmt(p.stock)}</b></div><div class="fld"><label>${type==='count'?'الرصيد الفعلي':'الكمية'}</label><input id="sq" class="inp xl" type="number" min="0" autofocus></div>
-   <div class="fld mt"><label>${type==='waste'?'سبب الهالك':'ملاحظة'}</label><input id="sr" class="inp"></div>${type==='waste'?`<div class="chips mt">${['تالف','منتهي الصلاحية','سقط/انكسر','خطأ تحضير','وجبة موظفين'].map(c=>`<button class="chip" onclick="$('#sr').value=this.textContent">${c}</button>`).join('')}</div>`:''}`,
+/* ---------- inventory: stock items (raw materials) + tracked products + moves ---------- */
+function renderInventory(){const f=ui.invf||(ui.invf={q:'',low:false,from:dayKey(Date.now()-29*864e5),to:dayKey(Date.now()),type:'',tab:'items',cat:''});
+  const T={sale:'استهلاك/بيع',receive:'استلام',count:'جرد',waste:'هالك',return:'مرتجع'},sc=can('cost');
+  const tabs=`<div class="tabs">${[['items','🧂 خامات المخزن'],['products','🍔 منتجات بمخزون مباشر'],['log','🧾 حركة المخزون']].map(([k,v])=>`<button class="${f.tab===k?'on':''}" onclick="ui.invf.tab='${k}';renderInventory()">${v}</button>`).join('')}</div>`;
+  let body='';
+  if(f.tab==='items'){const its=S.stockItems.filter(i=>(!f.q||i.name.includes(f.q))&&(!f.cat||i.cat==f.cat)&&(!f.low||i.stock<=(i.min||0)));
+    body=`<div class="card"><div class="sec"><div class="sbar sm"><input id="iq" placeholder="بحث" value="${esc(f.q)}" oninput="ui.invf.q=this.value;keepFocus(renderInventory,'iq')"></div>
+     <select class="inp sm" onchange="ui.invf.cat=this.value;renderInventory()"><option value="">كل أقسام المخزن</option>${S.stockCats.map(c=>`<option value="${c.id}" ${f.cat==c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
+     <label class="row help"><input type="checkbox" ${f.low?'checked':''} onchange="ui.invf.low=this.checked;renderInventory()"> تحت الحد الأدنى</label><div class="grow"></div><button class="btn pri sm" onclick="itemForm()">＋ خامة</button></div>
+     <table class="tbl"><tr><th>الخامة</th><th>القسم</th><th>الرصيد</th><th>الحد الأدنى</th>${sc?'<th>متوسط التكلفة</th><th>القيمة</th>':''}<th></th></tr>${its.map(i=>`<tr><td><b>${esc(i.name)}</b></td><td>${esc((S.stockCats.find(c=>c.id==i.cat)||{}).name||'')}</td>
+     <td><b class="${i.stock<=0?'r':i.stock<=(i.min||0)?'warn-t':''}">${fmt(i.stock)}</b> ${esc(uom(i.uom).name)}</td><td>${fmt(i.min||0)}</td>${sc?`<td>${fmt(i.cost)} / ${esc(uom(i.uom).name)}</td><td>${fmt(i.cost*i.stock)}</td>`:''}
+     <td class="nowrap"><button class="btn sm gho" onclick="stockDialog('i${i.id}','receive')">＋ استلام</button><button class="btn sm gho" onclick="stockDialog('i${i.id}','count')">⚖ جرد</button><button class="btn sm dan" onclick="stockDialog('i${i.id}','waste')">🗑 هالك</button><button class="btn sm gho" onclick="itemForm(${i.id})">✎</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">لا توجد خامات</td></tr>'}</table>
+     ${sc?`<div class="pad help">قيمة المخزون: <b>${money(sum(its,i=>i.cost*Math.max(0,i.stock)))}</b></div>`:''}</div>`}
+  if(f.tab==='products'){const ps=S.products.filter(p=>p.track&&!hasRecipe(p)&&(!f.q||p.name.includes(f.q)));
+    body=`<div class="card"><table class="tbl"><tr><th>المنتج</th><th>الرصيد</th>${sc?'<th>التكلفة</th><th>القيمة</th>':''}<th></th></tr>${ps.map(p=>`<tr><td>${p.emoji||''} <b>${esc(p.name)}</b></td><td><b class="${p.stock<=0?'r':p.stock<=5?'warn-t':''}">${fmt(p.stock)}</b></td>${sc?`<td>${fmt(p.cost)}</td><td>${fmt(p.cost*p.stock)}</td>`:''}
+     <td class="nowrap"><button class="btn sm gho" onclick="stockDialog(${p.id},'receive')">＋ إضافة</button><button class="btn sm gho" onclick="stockDialog(${p.id},'count')">⚖ جرد</button><button class="btn sm dan" onclick="stockDialog(${p.id},'waste')">🗑 هالك</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">المنتجات اللي ليها وصفة بتسحب من الخامات</td></tr>'}</table></div>`}
+  if(f.tab==='log'){const log=S.stockLog.filter(m=>inRange(m.at,f)&&(!f.type||m.type===f.type));
+    body=`<div class="card"><div class="fbar pad">${dateBar(f,'ui.invf')}<select class="inp sm" onchange="ui.invf.type=this.value;renderInventory()"><option value="">كل الحركات</option>${Object.entries(T).map(([k,v])=>`<option value="${k}" ${f.type===k?'selected':''}>${v}</option>`).join('')}</select>
+     <span class="help">تكلفة الهالك: <b class="r">${money(sum(log.filter(m=>m.type==='waste'),m=>m.cost))}</b></span></div>
+     <table class="tbl"><tr><th>الوقت</th><th>الصنف</th><th>الحركة</th><th>الكمية</th><th>التكلفة</th><th>السبب/المرجع</th><th>المستخدم</th></tr>${log.slice(0,300).map(m=>`<tr><td>${dtime(m.at)}</td><td>${m.iid?'🧂 ':''}${esc(m.name)}</td><td><span class="st ${m.type==='waste'?'cancelled':m.type==='sale'?'':'ready'}">${T[m.type]}</span></td><td class="${m.qty<0?'r':'g'}">${m.qty>0?'+':''}${fmt(m.qty)} ${m.uom?esc(uom(m.uom).name):''}</td><td>${fmt(m.cost)}</td><td class="help">${esc(m.reason||m.ref||'')}</td><td>${esc(m.user)}</td></tr>`).join('')}</table></div>`}
+  $('#page').innerHTML=`<div class="content">${tabs}${body}</div>`}
+function stockDialog(ref,type){const isItem=String(ref)[0]==='i',x=isItem?item(String(ref).slice(1)):prod(ref),u=isItem?' '+uom(x.uom).name:'',L={receive:'＋ استلام / إضافة كمية',count:'⚖ جرد (الرصيد الفعلي)',waste:'🗑 تسجيل هالك'};requirePerm('stock',()=>{
+  modal(L[type]+' — '+esc(x.name),`<div class="help mb">الرصيد الحالي: <b>${fmt(x.stock)}${u}</b></div><div class="fld"><label>${type==='count'?'الرصيد الفعلي':'الكمية'}${u}</label><input id="sq" class="inp xl" type="number" min="0" step="any" autofocus></div>
+   ${isItem&&type==='receive'?`<div class="fld mt"><label>تكلفة الوحدة (${esc(uom(x.uom).name)}) — بيتحسب متوسط التكلفة</label><input id="suc" class="inp" type="number" min="0" step="any" value="${x.cost}"></div>`:''}
+   <div class="fld mt"><label>${type==='waste'?'سبب الهالك':'ملاحظة / رقم الفاتورة'}</label><input id="sr" class="inp"></div>${type==='waste'?`<div class="chips mt">${['تالف','منتهي الصلاحية','سقط/انكسر','خطأ تحضير','وجبة موظفين'].map(c=>`<button class="chip" onclick="$('#sr').value=this.textContent">${c}</button>`).join('')}</div>`:''}`,
    `<button class="btn pri" id="sok">حفظ</button><button class="btn gho" onclick="closeModal()">إلغاء</button>`);
-  $('#sok').onclick=()=>{const q=+$('#sq').value,r=$('#sr').value.trim();if(!($('#sq').value!=='')||q<0)return toast('أدخل كمية صحيحة','err');if(type==='waste'&&!r)return toast('سبب الهالك مطلوب','err');
-   const d=type==='receive'?q:type==='waste'?-q:r2(q-p.stock);if(!d)return closeModal();stockMove(p,d,type,r);closeModal();renderInventory();toast('تم الحفظ','ok')}})}
-
+  $('#sok').onclick=()=>{const q=+$('#sq').value,r=$('#sr').value.trim();if($('#sq').value===''||q<0)return toast('أدخل كمية صحيحة','err');if(type==='waste'&&!r)return toast('سبب الهالك مطلوب','err');
+   const d=type==='receive'?q:type==='waste'?-q:r2(q-x.stock);if(!d)return closeModal();
+   if(isItem){itemMove(x,d,type,r,'',type==='receive'?+($('#suc').value||x.cost):undefined);audit({receive:'استلام',count:'جرد',waste:'هالك'}[type]+' خامة '+x.name+' ('+fmt(d)+')')}else stockMove(x,d,type,r);closeModal();renderInventory();toast('تم الحفظ','ok')}})}
+function itemForm(id){const it=id?item(id):{id:nextId('stockItems'),name:'',cat:(S.stockCats[0]||{}).id,uom:'kg',cost:0,stock:0,min:0,active:true};
+  modal(id?'تعديل خامة':'خامة جديدة',`<div class="form2"><div class="fld"><label>الاسم *</label><input id="in" class="inp" value="${esc(it.name)}" autofocus></div>
+   <div class="fld"><label>قسم المخزن</label><select id="ic" class="inp">${S.stockCats.filter(c=>c.active).map(c=>`<option value="${c.id}" ${c.id==it.cat?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+   <div class="fld"><label>وحدة القياس</label><select id="iu" class="inp">${S.uoms.filter(u=>u.active).map(u=>`<option value="${u.id}" ${u.id===it.uom?'selected':''}>${esc(u.name)} (${esc(u.cat)})</option>`).join('')}</select></div>
+   <div class="fld"><label>التكلفة لكل وحدة</label><input id="ico" class="inp" type="number" step="any" value="${it.cost}"></div>
+   <div class="fld"><label>الحد الأدنى للتنبيه</label><input id="im" class="inp" type="number" step="any" value="${it.min||0}"></div>${id?'':`<div class="fld"><label>الرصيد الافتتاحي</label><input id="is" class="inp" type="number" step="any" value="0"></div>`}</div>`,
+   `<button class="btn pri" id="isave">حفظ</button>${id?'<button class="btn dan" id="idel">حذف</button>':''}`);
+  $('#isave').onclick=()=>{const name=$('#in').value.trim();if(!name)return toast('الاسم مطلوب','err');const nu=$('#iu').value;
+   if(id&&nu!==it.uom&&S.products.some(p=>(p.recipe||[]).some(r=>r.item==id&&uom(r.uom).cat!==uom(nu).cat)))return toast('الوحدة الجديدة مش من نفس نوع وحدات الوصفات','err');
+   Object.assign(it,{name,cat:+$('#ic').value,uom:nu,cost:+$('#ico').value||0,min:+$('#im').value||0});if(!id){it.stock=+$('#is').value||0;S.stockItems.push(it)}persist('stockItems',it);audit((id?'تعديل':'إضافة')+' خامة '+name);closeModal();rerender();toast('تم الحفظ','ok')};
+  if(id)$('#idel').onclick=()=>{if(S.products.some(p=>(p.recipe||[]).some(r=>r.item==id)))return toast('الخامة مستخدمة في وصفات — عطّلها أو شيلها من الوصفات الأول','err');confirmBox('حذف الخامة؟',()=>{S.stockItems=S.stockItems.filter(x=>x.id!=id);unpersist('stockItems',id);rerender()},'حذف')}}
 /* ---------- reports: side list + receipt-style document (printable on the cashier printer) ---------- */
 const REPORTS=[['session','تحليل الجلسة'],['ops','تقرير عمليات'],['sales','تقرير ملخص المبيعات'],['cats','ملخص مبيعات أقسام المنتجات'],['products','مبيعات المنتجات التفصيلي'],['voidBefore','المنتجات المحذوفة قبل الإرسال'],['voidAfter','المنتجات المحذوفة بعد الإرسال'],
- ['waste','تقرير التوالف'],['stock','تقرير المخزون'],['discounts','تقرير الخصومات'],['drivers','تقرير السائقين'],['returns','تقرير المرتجعات'],['users','مبيعات الموظفين'],['types','أنواع الطلبات'],['cancel','الطلبات الملغاة'],['hours','المبيعات بالساعة']];
+ ['waste','تقرير التوالف'],['stock','تقرير المخزون'],['consumption','استهلاك الخامات'],['discounts','تقرير الخصومات'],['drivers','تقرير السائقين'],['returns','تقرير المرتجعات'],['users','مبيعات الموظفين'],['types','أنواع الطلبات'],['cancel','الطلبات الملغاة'],['hours','المبيعات بالساعة']];
 function reportData(){const f=ui.rf,ok=t=>inRange(t,f);const ses=o=>!f.session||o.sessionId===f.session;
   const os=S.orders.filter(o=>o.state==='paid'&&ok(o.paidAt||o.at)&&ses(o));
   return{os,lines:os.flatMap(o=>o.lines.map(l=>({...l,o}))),rets:S.returns.filter(r=>ok(r.at)&&ses(r)),waste:S.stockLog.filter(m=>m.type==='waste'&&ok(m.at)),
@@ -825,7 +872,10 @@ function reportHTML(){const f=ui.rf,d=reportData(),os=d.os,sc=can('cost'),s=f.se
   if(f.tab==='products'){const g=groupBy(d.lines,l=>l.name+(l.mods.length?' ('+l.mods.map(m=>m.name).join('، ')+')':''),l=>lineTotal(l));b=tb(['المنتج','الكمية','المبيعات',...(sc?['الربح']:[])],g.map(x=>[esc(x.k),fmt(sum(x.v,l=>l.qty)),fmt(x.s),...(sc?[fmt(x.s-sum(x.v,l=>l.cost*l.qty))]:[])]),['الإجمالي',fmt(sum(d.lines,l=>l.qty)),fmt(sum(g,x=>x.s)),...(sc?['']:[])])}
   if(f.tab==='voidBefore'||f.tab==='voidAfter'){const v=d.voids.filter(x=>x.after===(f.tab==='voidAfter'));b=tb(['الوقت','الطلب','المنتج','الكمية','القيمة','الموظف',...(f.tab==='voidAfter'?['الموافقة']:[])],v.map(x=>[dtime(x.at),'#'+x.orderNo,esc(x.name),fmt(x.qty),fmt(x.amount),esc(x.user),...(f.tab==='voidAfter'?[esc(x.approvedBy)]:[])]),['الإجمالي','','',fmt(sum(v,x=>x.qty)),fmt(sum(v,x=>x.amount)),'',...(f.tab==='voidAfter'?['']:[])])}
   if(f.tab==='waste')b=tb(['الوقت','المنتج','الكمية','السبب','التكلفة','الموظف'],d.waste.map(m=>[dtime(m.at),esc(m.name),fmt(-m.qty),esc(m.reason||m.ref),fmt(m.cost),esc(m.user)]),['الإجمالي','',fmt(sum(d.waste,m=>-m.qty)),'',fmt(sum(d.waste,m=>m.cost)),'']);
-  if(f.tab==='stock')b=tb(['المنتج','الرصيد',...(sc?['التكلفة','القيمة']:[])],S.products.filter(p=>p.track).map(p=>[esc(p.name),fmt(p.stock),...(sc?[fmt(p.cost),fmt(p.cost*p.stock)]:[])]),sc?['الإجمالي','','',fmt(sum(S.products.filter(p=>p.track),p=>p.cost*p.stock))]:null);
+  if(f.tab==='stock'){const rows=[...S.stockItems.map(i=>({n:'🧂 '+i.name,q:fmt(i.stock)+' '+uom(i.uom).name,c:i.cost,v:i.cost*Math.max(0,i.stock)})),...S.products.filter(p=>p.track&&!hasRecipe(p)).map(p=>({n:p.name,q:fmt(p.stock),c:p.cost,v:p.cost*Math.max(0,p.stock)}))];
+    b=tb(['الصنف','الرصيد',...(sc?['التكلفة','القيمة']:[])],rows.map(r=>[esc(r.n),r.q,...(sc?[fmt(r.c),fmt(r.v)]:[])]),sc?['الإجمالي','','',fmt(sum(rows,r=>r.v))]:null)}
+  if(f.tab==='consumption'){const m=S.stockLog.filter(x=>x.iid&&inRange(x.at,f));const g=groupBy(m.filter(x=>x.type==='sale'),x=>x.name,x=>x.cost);
+    b=tb(['الخامة','الكمية المستهلكة','التكلفة'],g.map(x=>[esc(x.k),fmt(-sum(x.v,y=>y.qty))+' '+esc(uom(x.v[0].uom).name),fmt(x.s)]),['الإجمالي','',fmt(sum(g,x=>x.s))])}
   if(f.tab==='discounts'){const ds=os.filter(o=>o.totals.disc||o.totals.lineDisc);b=tb(['الطلب','الوقت','الموظف','القسيمة','قيمة الخصم'],ds.map(o=>['#'+o.no,dtime(o.at),esc(o.user),esc(o.coupon||'-'),fmt(o.totals.disc+o.totals.lineDisc)]),['الإجمالي','','','',fmt(sum(ds,o=>o.totals.disc+o.totals.lineDisc))])}
   if(f.tab==='drivers'){const dl=os.filter(o=>o.cust.driver);b=tb(['السائق','الطلبات','قيمة الطلبات','رسوم التوصيل'],groupBy(dl,o=>(S.drivers.find(x=>x.id==o.cust.driver)||{name:'-'}).name,o=>o.totals.total).map(g=>[esc(g.k),g.v.length,fmt(g.s),fmt(sum(g.v,o=>o.totals.fee))]))}
   if(f.tab==='returns')b=tb(['#','الوقت','الطلب','الأصناف','السبب','الرد','المبلغ'],d.rets.map(r=>['#'+r.no,dtime(r.at),'#'+r.orderNo,esc(r.lines.map(l=>fmt(l.qty)+'× '+l.name).join('، ')),esc(r.reason),esc(r.method),fmt(r.amount)]),['الإجمالي','','','','','',fmt(sum(d.rets,r=>r.amount))]);
@@ -854,7 +904,7 @@ function assignDriverPick(){assignDriver({id:'_',cust:{}},()=>{});const orig=win
 /* ===== settings.js ===== */
 /* ================= Settings: side list, each item its own screen ================= */
 const SET_MENU=[['app','⚙️','إعدادات التطبيق'],['prefs','🎛','التفضيلات'],['printers','🖨','الطابعات والأجهزة'],['payments','💳','طرق وأجهزة الدفع'],['types','🧭','أنواع الطلبات'],['tables','🍽','الصالات والطاولات'],
- ['products','🍔','المنتجات'],['categories','🗂','الأقسام'],['mods','➕','الإضافات والملاحظات'],['coupons','🎟','قسائم الخصم'],['delivery','🛵','التوصيل والسائقين'],['users','👥','المستخدمين'],['roles','🔐','الصلاحيات'],
+ ['products','🍔','المنتجات'],['categories','🗂','أقسام المنتجات'],['stockCats','🏷','أقسام المخزن'],['stockItems','🧂','خامات المخزن'],['uoms','📏','وحدات القياس'],['mods','➕','الإضافات والملاحظات'],['coupons','🎟','قسائم الخصم'],['delivery','🛵','التوصيل والسائقين'],['users','👥','المستخدمين'],['roles','🔐','الصلاحيات'],
  ['tax','🧮','الضرائب والخدمة'],['logs','📜','السجلات'],['data','💾','النسخ الاحتياطي والاستعادة'],['about','ℹ️','ملاحظات الإصدار'],['logout','⏻','تسجيل خروج']];
 function renderSettings(){if(!ui.sub)ui.sub='app';if(ui.sub==='logout'){ui.sub='app';return lockScreen()}
   $('#page').innerHTML=`<div class="rsplit"><aside class="side"><div class="sh">الإعدادات</div>${SET_MENU.map(([k,i,l])=>`<button class="${ui.sub===k?'on':''}" onclick="ui.sub='${k}';renderSettings()"><i>${i}</i>${l}</button>`).join('')}</aside>
@@ -869,10 +919,10 @@ function crud(col,title,fields,def,{onDel,canDel,icon=''}={}){const rows=S[col];
   ${rows.map((r,i)=>`<tr>${fields.map(([k,,t,o])=>`<td>${t==='toggle'?sw(r[k],`crudSet('${col}',${i},'${k}',${!r[k]},1)`):t==='select'?`<select class="inp" onchange="crudSet('${col}',${i},'${k}',isNaN(this.value)||this.value===''?this.value:+this.value)">${o.map(([v,l])=>`<option value="${v}" ${r[k]==v?'selected':''}>${esc(l)}</option>`).join('')}</select>`
    :t==='image'?`<button class="thumb" onclick="crudImg('${col}',${i},'${k}')">${imgURL(r[k])?`<img src="${imgURL(r[k])}">`:'📷'}</button>`:t==='cats'?`<button class="btn sm gho" onclick="pickCats('${col}',${i},'${k}')">${(r[k]||[]).length?(r[k]||[]).map(c=>esc((cat(c)||{}).name||'')).join('، '):'كل الأقسام'}</button>`
    :`<input class="inp" type="${t||'text'}" value="${esc(r[k])}" onchange="crudSet('${col}',${i},'${k}',${t==='number'?'+this.value':'this.value'})">`}</td>`).join('')}<td><button class="ib dan" onclick="crudDel('${col}',${i})" title="حذف">🗑</button></td></tr>`).join('')}</table></div>`}
-function crudAdd(col,def){const d=JSON.parse(JSON.stringify(def));d.id=nextId(col);S[col].push(d);persist(col,d);renderSettings()}
+function crudAdd(col,def){const d=JSON.parse(JSON.stringify(def));d.id=col==='uoms'?'u'+uid():nextId(col);S[col].push(d);persist(col,d);renderSettings()}
 function crudSet(col,i,k,v,re){S[col][i][k]=v;persist(col,S[col][i]);toast('تم الحفظ ✓','ok');if(re)renderSettings()}
 function crudImg(col,i,k){pickImage(id=>{dropImage(S[col][i][k]);crudSet(col,i,k,id,1)})}
-const USED={categories:id=>S.products.some(p=>p.cat==id),orderTypes:id=>S.orders.some(o=>o.type==id),tables:id=>S.orders.some(o=>o.table==id&&o.state==='open'),payments:()=>false,zones:()=>false,floors:id=>S.tables.some(t=>t.floor==id)};
+const USED={categories:id=>S.products.some(p=>p.cat==id),stockCats:id=>S.stockItems.some(i=>i.cat==id),uoms:id=>S.stockItems.some(i=>i.uom===id)||S.products.some(p=>(p.recipe||[]).some(r=>r.uom===id)),orderTypes:id=>S.orders.some(o=>o.type==id),tables:id=>S.orders.some(o=>o.table==id&&o.state==='open'),payments:()=>false,zones:()=>false,floors:id=>S.tables.some(t=>t.floor==id)};
 function crudDel(col,i){const r=S[col][i];if(USED[col]&&USED[col](r.id))return toast('مستخدم في بيانات سابقة — عطّله بدل الحذف','err');
   confirmBox('حذف "'+(r.name||r.code||r.text||'')+'"؟',()=>{S[col].splice(i,1);unpersist(col,r.id);renderSettings()},'حذف')}
 function pickCats(col,i,k){const sel=new Set(S[col][i][k]||[]);const draw=()=>modal('اختر الأقسام',`<div class="chips">${S.categories.map(c=>`<button class="chip ${sel.has(c.id)?'on':''}" data-c="${c.id}">${esc(c.name)}</button>`).join('')}</div><div class="help mt">بدون اختيار = كل الأقسام</div>`,`<button class="btn pri" id="pcok">حفظ</button>`);
@@ -897,7 +947,10 @@ const SCREENS={
  products(){const q=ui.pq||'';const ps=S.products.filter(p=>!q||p.name.includes(q)||p.barcode===q);
   sbody(`<div class="card"><div class="sec"><h3>🍔 المنتجات (${S.products.length})</h3><div class="sbar sm"><input placeholder="بحث" id="pq" value="${esc(q)}" oninput="ui.pq=this.value;keepFocus(SCREENS.products,'pq')"></div><button class="btn pri" onclick="productForm()">＋ منتج جديد</button></div>
   <table class="tbl"><tr><th></th><th>المنتج</th><th>القسم</th><th>السعر</th>${can('cost')?'<th>التكلفة</th>':''}<th>المخزون</th><th>⭐</th><th>مفعّل</th><th></th></tr>${ps.map(p=>`<tr><td><span class="thumb">${imgURL(p.image)?`<img src="${imgURL(p.image)}">`:p.emoji||''}</span></td><td><b>${esc(p.name)}</b><div class="help">${esc(p.barcode||'')}${p.mods.length?' • '+p.mods.map(g=>esc((S.modGroups.find(x=>x.id==g)||{}).name||'')).join('، '):''}</div></td>
-  <td>${esc((cat(p.cat)||{}).name||'')}</td><td><b>${fmt(p.price)}</b></td>${can('cost')?`<td>${fmt(p.cost)}</td>`:''}<td>${p.track?fmt(p.stock):'<span class="help">غير متتبع</span>'}</td><td>${sw(p.fav,`togProd(${p.id},'fav')`)}</td><td>${sw(p.active,`togProd(${p.id},'active')`)}</td><td><button class="btn sm pri" onclick="productForm(${p.id})">تعديل</button></td></tr>`).join('')}</table></div>`)},
+  <td>${esc((cat(p.cat)||{}).name||'')}</td><td><b>${fmt(p.price)}</b></td>${can('cost')?`<td>${fmt(productCost(p))}${hasRecipe(p)?' <span class="help">وصفة</span>':''}</td>`:''}<td>${hasRecipe(p)?'<span class="help">من الخامات</span>':p.track?fmt(p.stock):'<span class="help">غير متتبع</span>'}</td><td>${sw(p.fav,`togProd(${p.id},'fav')`)}</td><td>${sw(p.active,`togProd(${p.id},'active')`)}</td><td><button class="btn sm pri" onclick="productForm(${p.id})">تعديل</button></td></tr>`).join('')}</table></div>`)},
+ stockCats(){sbody(crud('stockCats','أقسام المخزن (منفصلة عن أقسام المنتجات)',[['name','الاسم'],['active','مفعّل','toggle']],{name:'قسم مخزن جديد',active:true},{icon:'🏷'}))},
+ stockItems(){ui.invf=Object.assign(ui.invf||{},{tab:'items'});go('inventory')},
+ uoms(){sbody(crud('uoms','وحدات القياس',[['name','الاسم'],['cat','النوع (وزن/حجم/عدد)'],['ratio','النسبة للوحدة الأساسية','number'],['active','مفعّلة','toggle']],{name:'وحدة جديدة',cat:'وزن',ratio:1,active:true},{icon:'📏'})+'<div class="help">التحويل بيتم بين الوحدات من نفس النوع: مثال الكيلو نسبة 1 والجرام 0.001.</div>')},
  categories(){sbody(crud('categories','الأقسام',[['image','الصورة','image'],['name','الاسم'],['color','اللون','color'],['sort','الترتيب','number'],['active','مفعّل','toggle']],{name:'قسم جديد',color:'#4636a8',image:'',sort:99,active:true},{icon:'🗂'})+'<div class="help">صور الأقسام والمنتجات بتتخزن داخل قاعدة البيانات وبتظهر للكاشير.</div>')},
  mods(){sbody(`<div class="card mb"><div class="sec"><h3>➕ مجموعات الإضافات / الاختيارات</h3><button class="ib pri" onclick="modForm()">＋</button></div><table class="tbl"><tr><th>المجموعة</th><th>النوع</th><th>الخيارات</th><th>مفعّلة</th><th></th></tr>${S.modGroups.map(g=>`<tr><td><b>${esc(g.name)}</b>${g.required?' <span class="req">مطلوب</span>':''}</td><td>${g.type==='single'?'اختيار واحد':'متعدد'}</td><td class="help">${g.options.map(o=>esc(o.name)+(o.price?' +'+fmt(o.price):'')).join('، ')}</td><td>${sw(g.active,`togMod(${g.id})`)}</td><td><button class="btn sm pri" onclick="modForm(${g.id})">تعديل</button></td></tr>`).join('')}</table></div>`
   +crud('notes','ملاحظات المطبخ السريعة (بدون بصل، حار…)',[['text','الملاحظة'],['cats','تظهر مع أقسام','cats'],['active','مفعّلة','toggle']],{text:'ملاحظة جديدة',cats:[],active:true},{icon:'📝'}))},
@@ -918,7 +971,7 @@ const SCREENS={
   <div class="srow"><div><b>استرجاع الداتا</b><div class="help">يستبدل البيانات الحالية بالنسخة (بيتعمل نسخة أمان قبلها) ثم يعيد التشغيل.</div></div><button class="btn warn" onclick="confirmBox('استبدال كل البيانات الحالية بالنسخة المختارة؟',()=>azposNative.restore().catch(e=>toast(e.message,'err')),'استرجاع','pri')">⬆ استرجاع</button></div>`
   :`<div class="help">نسخة المتصفح — البيانات داخل المتصفح. صدّر نسخة بشكل دوري.</div><div class="srow"><b>تصدير نسخة JSON</b><button class="btn pri" onclick="exportJSON()">⬇ تصدير</button></div><div class="srow"><b>استيراد نسخة</b><label class="btn warn">⬆ اختيار ملف<input type="file" accept=".json" class="hidden" onchange="importJSON(this.files[0])"></label></div>`}</div>
   <div class="card pad"><h3>🧪 البيانات التجريبية</h3><div class="srow"><div><b>بدء التشغيل الفعلي</b><div class="help">يمسح الطلبات والجلسات والحركات التجريبية ويحتفظ بالمنتجات والإعدادات والمستخدمين.</div></div><button class="btn dan" onclick="confirmBox('مسح كل الطلبات والجلسات والحركات؟ لا يمكن التراجع.',clearTx,'مسح الحركات')">🧹 مسح الحركات</button></div></div>`)},
- about(){sbody(`<div class="card pad"><h3>ℹ️ AZPOS v${APP_VERSION} — AZ TECH</h3><ul class="rel"><li>نسخة ديسكتوب تعمل أوفلاين بالكامل، وقاعدة بيانات SQLite محلية فيها كل البيانات والصور.</li><li>أنواع طلبات قابلة للإضافة (صالة/تيك أواي/دليفري/محلي…)، طاولات وصالات، نقل ودمج طاولات.</li><li>نقل أصناف بين الفواتير وتقسيم الفاتورة بدون تكرار تذاكر المطبخ.</li><li>تذاكر مطبخ بدون تكرار، وتذكرة تعديل بالتغييرات فقط، وتوزيع على طابعات حسب القسم.</li><li>إضافات واختيارات وملاحظات سريعة على الصنف والطلب.</li><li>جلسات وصندوق: فتح، إيداع/سحب، إغلاق بعد العد، تقرير Z.</li><li>مرتجع وهالك وفاقد، و16 تقرير بفلاتر وطباعة وتصدير.</li><li>صلاحيات لكل إجراء مع موافقة مدير بالـ PIN وسجل تدقيق.</li></ul></div>`)}
+ about(){sbody(`<div class="card pad"><div class="srow"><div><b>الإصدار الحالي v${APP_VERSION}</b><div class="help">بيتم التحقق تلقائيًا بعد 15 ثانية من التشغيل وعند فتح الشاشة الرئيسية</div></div><button class="btn pri" onclick="checkUpdates(true)">🔄 التحقق من التحديثات</button></div><h3 class="mt">ℹ️ AZPOS — AZ TECH</h3><ul class="rel"><li>نسخة ديسكتوب تعمل أوفلاين بالكامل، وقاعدة بيانات SQLite محلية فيها كل البيانات والصور.</li><li>أنواع طلبات قابلة للإضافة (صالة/تيك أواي/دليفري/محلي…)، طاولات وصالات، نقل ودمج طاولات.</li><li>نقل أصناف بين الفواتير وتقسيم الفاتورة بدون تكرار تذاكر المطبخ.</li><li>تذاكر مطبخ بدون تكرار، وتذكرة تعديل بالتغييرات فقط، وتوزيع على طابعات حسب القسم.</li><li>إضافات واختيارات وملاحظات سريعة على الصنف والطلب.</li><li>جلسات وصندوق: فتح، إيداع/سحب، إغلاق بعد العد، تقرير Z.</li><li>مرتجع وهالك وفاقد، و16 تقرير بفلاتر وطباعة وتصدير.</li><li>صلاحيات لكل إجراء مع موافقة مدير بالـ PIN وسجل تدقيق.</li></ul></div>`)}
 };
 function togProd(id,k){const p=prod(id);p[k]=!p[k];persist('products',p);SCREENS.products()}
 function togUser(id){const u=S.users.find(x=>x.id===id);if(u.id===ui.user.id)return toast('لا يمكن تعطيل المستخدم الحالي','err');u.active=!u.active;persist('users',u);renderSettings()}
@@ -944,18 +997,26 @@ async function printerForm(id,role){const p=id?{...S.printers.find(x=>x.id===id)
    $('#psave').onclick=()=>{Object.assign(p,{name:$('#pn').value.trim(),role:$('#pr').value,conn:$('#pc').value,device:$('#pd').value,ip:$('#pi').value.trim(),port:+$('#pp').value||9100,paper:+$('#pw').value,copies:Math.max(1,+$('#pk').value||1),cats:[...st.cats],types:[...st.types]});
     if(!p.name)return toast('اسم الطابعة مطلوب','err');if(p.conn==='lan'&&!/^\d+\.\d+\.\d+\.\d+$/.test(p.ip))return toast('IP غير صحيح','err');
     const i=S.printers.findIndex(x=>x.id===p.id);if(i>=0)S.printers[i]=p;else S.printers.push(p);persist('printers',p);audit((id?'تعديل':'إضافة')+' طابعة '+p.name);closeModal();renderSettings();toast('تم حفظ الطابعة','ok')}};draw();bind()}
-function productForm(id){const p=id?prod(id):{id:nextId('products'),name:'',cat:(S.categories[0]||{}).id,price:0,cost:0,emoji:'🍽️',image:'',barcode:'',stock:0,track:false,fav:false,active:true,mods:[]};let img=p.image;const mods=new Set(p.mods);
+function productForm(id){const p=id?prod(id):{id:nextId('products'),name:'',cat:(S.categories[0]||{}).id,price:0,cost:0,emoji:'🍽️',image:'',barcode:'',stock:0,track:false,fav:false,active:true,mods:[]};let img=p.image;const mods=new Set(p.mods);const rec=JSON.parse(JSON.stringify(p.recipe||[]));
   modal(id?'تعديل منتج':'منتج جديد',`<div class="row mb"><button class="thumb lg" id="fimg">${imgURL(img)?`<img src="${imgURL(img)}">`:'📷 صورة'}</button><div class="grow form2">
    <div class="fld"><label>الاسم *</label><input id="fn" class="inp" value="${esc(p.name)}" autofocus></div><div class="fld"><label>القسم</label><select id="fc" class="inp">${catOpts().map(([v,l])=>`<option value="${v}" ${v==p.cat?'selected':''}>${esc(l)}</option>`).join('')}</select></div></div></div>
    <div class="form2"><div class="fld"><label>سعر البيع *</label><input id="fp" class="inp" type="number" value="${p.price}"></div><div class="fld"><label>التكلفة</label><input id="fco" class="inp" type="number" value="${p.cost||0}"></div>
    <div class="fld"><label>الباركود</label><input id="fb" class="inp" value="${esc(p.barcode||'')}"></div><div class="fld"><label>أيقونة (لو مفيش صورة)</label><input id="fe" class="inp" value="${esc(p.emoji||'')}"></div>
    <div class="fld"><label>تتبع المخزون</label>${sw(p.track,"this.classList.toggle('on')").replace('class="sw','id="ftr" class="sw')}</div><div class="fld"><label>الرصيد الحالي</label><input id="fs" class="inp" type="number" value="${p.stock||0}" ${id&&p.track?'disabled title="عدّل الرصيد من شاشة المخزون"':''}></div></div>
+   <div class="lbl">🧾 الوصفة (Recipe) — تسحب من خامات المخزن <button class="btn sm gho" id="radd">＋ خامة</button></div><div id="rtb"></div>
    <div class="lbl">مجموعات الإضافات</div><div class="chips">${S.modGroups.map(g=>`<button class="chip ${mods.has(g.id)?'on':''}" data-m="${g.id}">${esc(g.name)}</button>`).join('')}</div>`,
    `<button class="btn pri" id="fsave">حفظ</button>${id?'<button class="btn dan" id="fdel">حذف</button>':''}<button class="btn gho" onclick="closeModal()">إلغاء</button>`,'wide');
+  const uomOpts=(it,sel)=>S.uoms.filter(u=>u.active&&(!it||u.cat===uom(it.uom).cat)).map(u=>`<option value="${u.id}" ${u.id===sel?'selected':''}>${esc(u.name)}</option>`).join('');
+  const drawRec=()=>{const c=recipeCost(rec);$('#rtb').innerHTML=rec.length?`<table class="tbl"><tr><th>الخامة</th><th>الكمية</th><th>الوحدة</th><th>التكلفة</th><th></th></tr>${rec.map((r,i)=>{const it=item(r.item);return`<tr><td><select class="inp" data-ri="${i}">${S.stockItems.filter(x=>x.active||x.id==r.item).map(x=>`<option value="${x.id}" ${x.id==r.item?'selected':''}>${esc(x.name)}</option>`).join('')}</select></td>
+    <td><input class="inp" type="number" step="any" data-rq="${i}" value="${r.qty}"></td><td><select class="inp" data-ru="${i}">${uomOpts(it,r.uom)}</select></td><td>${it?fmt(convQty(+r.qty||0,r.uom,it.uom)*it.cost):'-'}</td><td><button class="ib dan" data-rd="${i}">🗑</button></td></tr>`}).join('')}<tr class="b"><td colspan="3">تكلفة الوصفة</td><td>${fmt(c)}</td><td></td></tr></table>`:'<div class="help">بدون وصفة — المنتج بيستخدم التكلفة اليدوية والمخزون المباشر (لو متتبع).</div>';
+   $('#fco').disabled=!!rec.length;if(rec.length)$('#fco').value=c;
+   $$('[data-ri]').forEach(e=>e.onchange=()=>{const r=rec[+e.dataset.ri];r.item=+e.value;r.uom=item(r.item).uom;drawRec()});$$('[data-rq]').forEach(e=>e.onchange=()=>{rec[+e.dataset.rq].qty=+e.value||0;drawRec()});
+   $$('[data-ru]').forEach(e=>e.onchange=()=>{rec[+e.dataset.ru].uom=e.value;drawRec()});$$('[data-rd]').forEach(e=>e.onclick=()=>{rec.splice(+e.dataset.rd,1);drawRec()})};
+  $('#radd').onclick=()=>{const it=S.stockItems.find(x=>x.active);if(!it)return toast('أضف خامات المخزن الأول','warn');rec.push({item:it.id,qty:1,uom:it.uom});drawRec()};drawRec();
   $('#fimg').onclick=()=>pickImage(i=>{img=i;$('#fimg').innerHTML=`<img src="${imgURL(i)}">`});$$('[data-m]').forEach(b=>b.onclick=()=>{const g=+b.dataset.m;mods.has(g)?mods.delete(g):mods.add(g);b.classList.toggle('on')});
   $('#fsave').onclick=()=>{const name=$('#fn').value.trim(),price=+$('#fp').value;if(!name||!(price>=0))return toast('الاسم والسعر مطلوبين','err');
    const bc=$('#fb').value.trim();if(bc&&S.products.some(x=>x.barcode===bc&&x.id!==p.id))return toast('الباركود مستخدم لمنتج آخر','err');
-   if(img!==p.image&&p.image)dropImage(p.image);Object.assign(p,{name,cat:+$('#fc').value,price,cost:+$('#fco').value||0,barcode:bc,emoji:$('#fe').value,image:img,track:$('#ftr').classList.contains('on'),mods:[...mods]});
+   if(img!==p.image&&p.image)dropImage(p.image);Object.assign(p,{name,cat:+$('#fc').value,price,cost:+$('#fco').value||0,barcode:bc,emoji:$('#fe').value,image:img,track:rec.length?false:$('#ftr').classList.contains('on'),mods:[...mods],recipe:rec.filter(r=>r.qty>0)});if(hasRecipe(p))p.cost=recipeCost(p.recipe);
    if(!$('#fs').disabled)p.stock=+$('#fs').value||0;if(!id)S.products.push(p);persist('products',p);audit((id?'تعديل':'إضافة')+' منتج '+name);closeModal();SCREENS.products();toast('تم الحفظ','ok')};
   if(id)$('#fdel').onclick=()=>confirmBox('حذف "'+p.name+'"؟ الفواتير القديمة محتفظة بالاسم والسعر.',()=>{S.products=S.products.filter(x=>x.id!==id);unpersist('products',id);dropImage(p.image);SCREENS.products()},'حذف')}
 function modForm(id){const g=id?JSON.parse(JSON.stringify(S.modGroups.find(x=>x.id===id))):{id:nextId('modGroups'),name:'',type:'multi',required:false,active:true,options:[]};
@@ -1015,6 +1076,18 @@ setInterval(()=>{if(!isModal()&&ui.user){if(ui.page==='kitchen')renderKitchen();
 window.addEventListener('error',e=>{console.error(e.error||e.message);toast('⚠ خطأ غير متوقع: '+(e.message||''),'err')});
 (async function boot(){try{await loadState();applyTheme();renderLogin();if(IS_NATIVE)azposNative.autoBackup().catch(()=>{})}
   catch(e){console.error(e);$('#root').innerHTML=`<div class="empty big"><i>⚠</i>تعذر فتح قاعدة البيانات<br><small>${esc(e.message)}</small></div>`}})();
+/* ---------- update check: 15s after start and whenever the dashboard (home) opens ---------- */
+let updLast=0,updShown='';
+async function checkUpdates(manual){if(!IS_NATIVE||!azposNative.checkUpdate)return manual&&toast('التحقق من التحديثات متاح في نسخة الديسكتوب','warn');
+  if(!manual&&Date.now()-updLast<10*60e3)return;updLast=Date.now();const r=await azposNative.checkUpdate().catch(e=>({error:e.message}));
+  if(!r||!r.available){if(manual)toast(r&&r.error?'تعذر التحقق: '+r.error:r&&r.dev?'نسخة تطوير — التحقق يعمل في النسخة المثبتة':'أنت على آخر إصدار v'+APP_VERSION,r&&r.error?'err':'ok');return}
+  if(!manual&&updShown===r.version)return;updShown=r.version;if(isModal()&&!manual)return toast('🔔 تحديث جديد v'+r.version+' متاح','ok',{label:'عرض',fn:()=>updateDialog(r)});updateDialog(r)}
+function updateDialog(r){modal('🔔 تحديث جديد متاح',`<div class="c"><div class="okc blue">⬆</div><h3>AZPOS v${esc(r.version)}</h3><div class="help">النسخة الحالية v${APP_VERSION}</div></div>${r.notes?`<div class="lbl">الجديد في التحديث</div><div class="rcpt" style="white-space:pre-wrap;font-family:inherit">${esc(r.notes)}</div>`:''}
+  <div class="help mt">بياناتك محفوظة ومش بتتأثر بالتحديث.</div><div id="updp" class="mt"></div>`,`<button class="btn pri grow" id="updgo">${r.portable?'فتح صفحة التحميل':'⬇ تحميل وتثبيت التحديث'}</button><button class="btn gho" onclick="closeModal()">لاحقًا</button>`);
+  $('#updgo').onclick=async()=>{const b=$('#updgo');b.disabled=true;b.textContent='جاري التحميل…';const x=await azposNative.downloadUpdate().catch(e=>toast('فشل التحميل: '+e.message,'err'));if(x==='portable')closeModal()}}
+if(IS_NATIVE&&azposNative.onUpdate){azposNative.onUpdate('progress',v=>{const e=$('#updp');if(e)e.innerHTML=`<div class="bar"><i style="width:${v}%"></i></div><div class="help c">${v}%</div>`});
+  azposNative.onUpdate('ready',()=>{flush();modal('✅ التحديث جاهز','<p class="big-p">تم تحميل التحديث. البرنامج هيقفل ويتثبت التحديث ويفتح تاني.</p>',`<button class="btn pri" onclick="flush().then(()=>azposNative.installUpdate())">إعادة التشغيل والتثبيت الآن</button><button class="btn gho" onclick="closeModal()">عند الإغلاق</button>`)});
+  azposNative.onUpdate('error',m=>{const e=$('#updp');if(e)e.innerHTML='<span class="r">'+esc(m)+'</span>'});setTimeout(()=>checkUpdates(false),15000)}
 </script>
 </body>
 </html>

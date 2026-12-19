@@ -1,6 +1,6 @@
 /* ================= AZPOS core: utils, storage, state, permissions, dialogs ================= */
 'use strict';
-const APP_VERSION='1.0.0';
+const APP_VERSION='__VERSION__'; // injected from package.json by scripts/build-html.js
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -105,9 +105,9 @@ async function seedData(){const pin=await hashPin('1234'),pin2=await hashPin('11
   notes:[{id:1,text:'بدون بصل',cats:[],active:true},{id:2,text:'حار',cats:[],active:true},{id:3,text:'بدون صوص',cats:[],active:true},{id:4,text:'بدون مخلل',cats:[1],active:true},{id:5,text:'مقرمش',cats:[],active:true},{id:6,text:'بدون ثلج',cats:[3],active:true}],
   products:[
    {id:1,name:'تيكا دجاج',cat:1,price:85,cost:43,emoji:'🌯',image:'',barcode:'1001',stock:30,track:true,fav:true,active:true,mods:[1,2]},
-   {id:2,name:'تيكا لحمة',cat:1,price:110,cost:58,emoji:'🥙',image:'',barcode:'1002',stock:24,track:true,fav:true,active:true,mods:[1,2]},
-   {id:3,name:'ساندوتش فراخ',cat:1,price:75,cost:36,emoji:'🌮',image:'',barcode:'1003',stock:32,track:true,fav:false,active:true,mods:[2]},
-   {id:4,name:'وجبة تيكا',cat:2,price:145,cost:78,emoji:'🍱',image:'',barcode:'2001',stock:18,track:true,fav:true,active:true,mods:[3]},
+   {id:2,name:'تيكا لحمة',cat:1,price:110,cost:58,emoji:'🥙',image:'',barcode:'1002',stock:0,track:false,fav:true,active:true,mods:[1,2],recipe:[{item:2,qty:150,uom:'g'},{item:3,qty:1,uom:'pc'},{item:5,qty:30,uom:'ml'}]},
+   {id:3,name:'ساندوتش فراخ',cat:1,price:75,cost:36,emoji:'🌮',image:'',barcode:'1003',stock:0,track:false,fav:false,active:true,mods:[2],recipe:[{item:1,qty:120,uom:'g'},{item:3,qty:1,uom:'pc'},{item:5,qty:20,uom:'ml'}]},
+   {id:4,name:'وجبة تيكا',cat:2,price:145,cost:78,emoji:'🍱',image:'',barcode:'2001',stock:0,track:false,fav:true,active:true,mods:[3],recipe:[{item:1,qty:200,uom:'g'},{item:3,qty:1,uom:'pc'},{item:6,qty:250,uom:'g'},{item:7,qty:30,uom:'ml'},{item:8,qty:1,uom:'pc'}]},
    {id:5,name:'وجبة عائلية',cat:2,price:320,cost:178,emoji:'🍗',image:'',barcode:'2002',stock:9,track:true,fav:false,active:true,mods:[3]},
    {id:6,name:'بطاطس',cat:4,price:30,cost:12,emoji:'🍟',image:'',barcode:'4001',stock:50,track:true,fav:true,active:true,mods:[1]},
    {id:7,name:'كولا',cat:3,price:20,cost:10,emoji:'🥤',image:'',barcode:'3001',stock:60,track:true,fav:true,active:true,mods:[]},
@@ -122,15 +122,21 @@ async function seedData(){const pin=await hashPin('1234'),pin2=await hashPin('11
   drivers:[{id:1,name:'محمد حسن',phone:'01011111111',active:true},{id:2,name:'أحمد علي',phone:'01022222222',active:true}],
   customers:[{id:'01055555555',phone:'01055555555',name:'عميل تجريبي',address:'شارع طه حسين، عمارة 5',zone:1}],
   coupons:[{id:1,code:'WELCOME10',type:'pct',value:10,active:true},{id:2,code:'VIP50',type:'amt',value:50,active:true}],voids:[],
+  uoms:[{id:'kg',name:'كيلو',cat:'وزن',ratio:1,active:true},{id:'g',name:'جرام',cat:'وزن',ratio:0.001,active:true},{id:'l',name:'لتر',cat:'حجم',ratio:1,active:true},{id:'ml',name:'مللي',cat:'حجم',ratio:0.001,active:true},{id:'pc',name:'قطعة',cat:'عدد',ratio:1,active:true},{id:'dz',name:'دستة',cat:'عدد',ratio:12,active:true}],
+  stockCats:[{id:1,name:'لحوم ودواجن',active:true},{id:2,name:'خبز وتغليف',active:true},{id:3,name:'صوصات وألبان',active:true},{id:4,name:'خضار وزيوت',active:true}],
+  stockItems:[{id:1,name:'صدور فراخ',cat:1,uom:'kg',cost:180,stock:20,min:3,active:true},{id:2,name:'لحم بقري',cat:1,uom:'kg',cost:380,stock:10,min:2,active:true},{id:3,name:'خبز صاج',cat:2,uom:'pc',cost:2,stock:300,min:50,active:true},
+   {id:4,name:'جبنة شيدر',cat:3,uom:'kg',cost:300,stock:5,min:1,active:true},{id:5,name:'صوص ثومية',cat:3,uom:'l',cost:60,stock:8,min:2,active:true},{id:6,name:'بطاطس',cat:4,uom:'kg',cost:25,stock:40,min:10,active:true},{id:7,name:'زيت قلي',cat:4,uom:'l',cost:70,stock:20,min:5,active:true},{id:8,name:'علبة تغليف',cat:2,uom:'pc',cost:3,stock:400,min:50,active:true}],
   printers:[],sessions:[],orders:[],returns:[],stockLog:[],audit:[],printJobs:[]
  }}
-const COLS=['coupons','voids','roles','users','categories','modGroups','notes','products','orderTypes','floors','tables','payments','zones','drivers','customers','printers','sessions','orders','returns','stockLog','audit','printJobs'];
+const COLS=['uoms','stockCats','stockItems','coupons','voids','roles','users','categories','modGroups','notes','products','orderTypes','floors','tables','payments','zones','drivers','customers','printers','sessions','orders','returns','stockLog','audit','printJobs'];
 async function loadState(){const {cols,files}=await Store.load();FILES=files||{};
   if(!cols.settings||!cols.settings.length){S=await seedData();persist('settings',S.settings);COLS.forEach(c=>persist(c));await flush();return}
   const seed=await seedData();S={settings:{...seed.settings,...cols.settings[0]}};
   COLS.forEach(c=>S[c]=cols[c]||[]);
   S.orders.sort((a,b)=>b.at-a.at);S.audit.sort((a,b)=>b.at-a.at);S.stockLog.sort((a,b)=>b.at-a.at);S.printJobs.sort((a,b)=>b.at-a.at);S.returns.sort((a,b)=>b.at-a.at);S.voids.sort((a,b)=>b.at-a.at)}
 const prod=id=>S.products.find(p=>p.id==id);
+const item=id=>S.stockItems.find(x=>x.id==id);
+const uom=id=>S.uoms.find(u=>u.id===id)||{id,name:id,ratio:1,cat:''};
 const cat=id=>S.categories.find(c=>c.id==id);
 const ord=id=>S.orders.find(o=>o.id===id);
 const zone=id=>S.zones.find(z=>z.id==id);

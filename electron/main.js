@@ -3,6 +3,7 @@ const { app, BrowserWindow, ipcMain, dialog, shell, Menu, globalShortcut } = req
 const path = require('path');
 const fs = require('fs');
 const { Store } = require('./db');
+let autoUpdater = null; try { ({ autoUpdater } = require('electron-updater')); } catch (e) {}
 const { rasterFromBitmap, sendRaw, FEED_CUT, DRAWER } = require('./escpos');
 
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -125,3 +126,23 @@ ipcMain.handle('print:drawer', async (_e, printer) => {
     await sendRaw(printer.ip, +printer.port || 9100, DRAWER); return { ok: true };
   } catch (e) { return { ok: false, error: e.message }; }
 });
+
+/* ---------- updates (GitHub Releases). Only builds published with "[publish]" reach customers ---------- */
+const isPortable = !!process.env.PORTABLE_EXECUTABLE_DIR;
+if (autoUpdater) {
+  autoUpdater.autoDownload = false; autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('download-progress', p => win && win.webContents.send('upd:progress', Math.round(p.percent)));
+  autoUpdater.on('update-downloaded', () => win && win.webContents.send('upd:ready'));
+  autoUpdater.on('error', e => win && win.webContents.send('upd:error', String(e && e.message || e)));
+}
+ipcMain.handle('upd:check', async () => {
+  if (!app.isPackaged || !autoUpdater) return { available: false, current: app.getVersion(), dev: true };
+  try {
+    const r = await autoUpdater.checkForUpdates(); const info = r && r.updateInfo;
+    const available = !!(r && (r.isUpdateAvailable ?? (info && info.version !== app.getVersion())));
+    const notes = info && (Array.isArray(info.releaseNotes) ? info.releaseNotes.map(n => n.note).join('\n') : info.releaseNotes) || '';
+    return { available, version: info && info.version, notes: String(notes).replace(/<[^>]+>/g, ''), current: app.getVersion(), portable: isPortable };
+  } catch (e) { return { available: false, error: e.message, current: app.getVersion() }; }
+});
+ipcMain.handle('upd:download', async () => { if (isPortable) { shell.openExternal('https://github.com/amr-101/azpos/releases/latest'); return 'portable'; } await autoUpdater.downloadUpdate(); return true; });
+ipcMain.handle('upd:install', () => { store && store.close(); autoUpdater.quitAndInstall(false, true); });
