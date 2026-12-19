@@ -108,7 +108,7 @@ async function seedData(){const pin=await hashPin('1234'),pin2=await hashPin('11
  const allP=Object.keys(PERMS);
  return{
   settings:{id:'main',name:'مطعم AZ',phone:'01000000000',address:'المنيا — شارع الجمهورية',taxNo:'',logo:'',currency:'ج.م',header:'',footer:'شكرًا لزيارتكم ❤',showLogo:true,
-   taxMode:'inclusive',taxRate:14,serviceRate:0,layout:'touch',numpad:true,autoKitchen:true,autoPrintReceipt:true,requireSession:true,startPage:'pos',permsV:2,allowNegative:false,tables:true,askGuests:true,kds:true,openDrawerOnCash:true,posName:'POS 1',accent:'#4636a8',backToFloor:true,seq:1000,retSeq:0,sesSeq:0,setupDone:false},
+   taxMode:'inclusive',taxRate:14,serviceRate:0,layout:'touch',numpad:true,autoKitchen:true,autoPrintReceipt:true,requireSession:true,startPage:'pos',allowNegative:false,tables:true,askGuests:true,kds:true,openDrawerOnCash:true,posName:'POS 1',accent:'#4636a8',backToFloor:true,seq:1000,retSeq:0,sesSeq:0,setupDone:false},
   roles:[{id:'manager',name:'مدير',perms:allP},{id:'supervisor',name:'مشرف',perms:allP.filter(p=>!p.startsWith('set:')||['set:products','set:categories','set:stockItems','set:about'].includes(p)).filter(p=>p!=='cost')},{id:'cashier',name:'كاشير',perms:STAFF_PERMS},{id:'waiter',name:'ويتر',perms:['p_pos','p_floor','p_kitchen','transfer','set:about']}],
   users:[{id:1,name:'المدير',role:'manager',pin,active:true},{id:2,name:'كاشير 1',role:'cashier',pin:pin2,active:true},{id:3,name:'مشرف الصالة',role:'supervisor',pin:pin3,active:true}],
   categories:[{id:1,name:'ساندوتشات',color:'#155eef',image:'',active:true,sort:1},{id:2,name:'وجبات',color:'#12976b',image:'',active:true,sort:2},{id:3,name:'مشروبات',color:'#0ea5c6',image:'',active:true,sort:3},{id:4,name:'إضافات',color:'#d99016',image:'',active:true,sort:4}],
@@ -143,7 +143,7 @@ async function seedData(){const pin=await hashPin('1234'),pin2=await hashPin('11
  }}
 const COLS=['uoms','stockCats','stockItems','coupons','voids','roles','users','categories','modGroups','notes','products','orderTypes','floors','tables','payments','zones','drivers','customers','printers','sessions','orders','returns','stockLog','audit','printJobs'];
 async function loadState(){const {cols,files}=await Store.load();FILES=files||{};
-  if(!cols.settings||!cols.settings.length){S=await seedData();persist('settings',S.settings);COLS.forEach(c=>persist(c));await flush();return}
+  if(!cols.settings||!cols.settings.length){S=await seedData();S.settings.permsV=3;persist('settings',S.settings);COLS.forEach(c=>persist(c));await flush();return}
   const seed=await seedData();S={settings:{...seed.settings,...cols.settings[0]}};
   COLS.forEach(c=>S[c]=cols[c]||[]);
   migrate();S.orders.sort((a,b)=>b.at-a.at);S.audit.sort((a,b)=>b.at-a.at);S.stockLog.sort((a,b)=>b.at-a.at);S.printJobs.sort((a,b)=>b.at-a.at);S.returns.sort((a,b)=>b.at-a.at);S.voids.sort((a,b)=>b.at-a.at)}
@@ -162,7 +162,9 @@ function csv(rows){return'\ufeff'+rows.map(r=>r.map(c=>'"'+String(c??'').replace
 
 /* ---------- data migrations for databases created by older versions ---------- */
 function migrate(){const st=S.settings;
-  if((st.permsV||1)<2){const all=Object.keys(PERMS),sets=all.filter(p=>p.startsWith('set:'));
-    S.roles.forEach(r=>{let ps=new Set(r.perms);if(r.id==='manager')ps=new Set(all);else{STAFF_PERMS.forEach(p=>ps.add(p));if(ps.has('reports'))ps.add('p_sessions');if(ps.has('settings'))sets.forEach(p=>ps.add(p))}ps.delete('settings');r.perms=[...ps];persist('roles',r)});
-    st.permsV=2;st.startPage=st.startPage||'pos';saveSettings()}
+  const all=Object.keys(PERMS),sets=all.filter(p=>p.startsWith('set:'));
+  if((st.permsV||1)<3){ // v1.0.0–1.0.3 databases: give existing roles the new per-screen permissions
+    S.roles.forEach(r=>{let ps=new Set(r.perms);if(r.id==='manager')ps=new Set(all);else if(!r.perms.some(p=>p.startsWith('p_'))){STAFF_PERMS.forEach(p=>ps.add(p));if(ps.has('reports'))ps.add('p_sessions');if(ps.has('settings'))sets.forEach(p=>ps.add(p))}ps.delete('settings');r.perms=[...ps];persist('roles',r)});
+    st.permsV=3;st.startPage=st.startPage||'pos';saveSettings()}
+  const mgr=S.roles.find(r=>r.id==='manager');if(mgr&&all.some(p=>!mgr.perms.includes(p))){mgr.perms=all;persist('roles',mgr)} // manager always has every permission (incl. new ones)
   S.customers.forEach(c=>{if(!c.addresses){c.addresses=c.address?[{id:uid(),label:'العنوان',address:c.address,zone:c.zone||''}]:[];delete c.address;delete c.zone;c.createdAt=c.createdAt||Date.now();persist('customers',c)}})}

@@ -138,3 +138,4 @@ button{font:inherit;cursor:pointer;border:0;color:inherit;background:none}button
 @media (prefers-reduced-motion:reduce){#splash *{animation-duration:.01s!important;animation-delay:0s!important}}
 .logo-img{width:96px;height:96px;border-radius:22px;display:block;margin:0 auto 6px;box-shadow:0 10px 30px rgba(20,40,120,.25)}
 .dh img{width:44px;height:44px;border-radius:12px}
+.logo-img{object-fit:contain;background:#fff}

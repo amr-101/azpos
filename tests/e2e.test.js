@@ -300,14 +300,19 @@ const near = (a, b) => Math.abs(a - b) < 0.011;
   await click('.ub:has-text("كاشير 1")'); await pin('1111'); ok(await ev(() => !!curSession() && ui.page === 'pos'), 'الجلسة مستمرة بعد إعادة التشغيل وفتح على شاشة البيع');
   await p.screenshot({ path: path.join(__dirname, 'shots', 'home.png') }).catch(() => {});
 
-  console.log('16) الترقية من بيانات v1.0.1');
-  const mg = await ev(() => { S.settings.permsV = 1; S.roles = [{ id: 'manager', name: 'مدير', perms: ['discount'] }, { id: 'cashier', name: 'كاشير', perms: ['transfer'] }, { id: 'x', name: 'مشرف قديم', perms: ['settings', 'reports'] }];
-    S.customers.push({ id: '01099999999', phone: '01099999999', name: 'قديم', address: 'عنوان قديم', zone: 2 }); migrate();
-    const c = custByPhone('01099999999'), r = id => S.roles.find(x => x.id === id).perms;
-    return { cust: c.addresses.length === 1 && c.addresses[0].zone === 2 && !c.address, mgr: r('manager').length === Object.keys(PERMS).length, cash: r('cashier').includes('p_pos') && !r('cashier').includes('set:products'), sup: r('x').includes('set:products') && r('x').includes('p_sessions'), v: S.settings.permsV };
-  });
-  ok(mg.cust && mg.mgr && mg.cash && mg.sup && mg.v === 2, 'ترقية الصلاحيات والعملاء القدامى للشكل الجديد');
-
+  console.log('16) الترقية من قاعدة بيانات قديمة (v1.0.1) بعد إعادة التشغيل');
+  await ev(async () => { delete S.settings.permsV; S.roles = [{ id: 'manager', name: 'مدير', perms: ['discount', 'settings'] }, { id: 'cashier', name: 'كاشير', perms: ['transfer'] }, { id: 'x', name: 'مشرف قديم', perms: ['settings', 'reports'] }];
+    S.customers.push({ id: '01099999999', phone: '01099999999', name: 'قديم', address: 'عنوان قديم', zone: 2 }); persist('settings', S.settings); persist('roles'); persist('customers'); await flush(); });
+  await p.reload(); await p.waitForSelector('#splash', { state: 'detached', timeout: 6000 });
+  const mg = await ev(() => { const c = custByPhone('01099999999'), r = id => S.roles.find(x => x.id === id).perms;
+    return { cust: c.addresses.length === 1 && c.addresses[0].zone === 2 && !c.address, mgr: r('manager').length === Object.keys(PERMS).length, cash: r('cashier').includes('p_pos') && !r('cashier').includes('set:products'), sup: r('x').includes('set:products') && r('x').includes('p_sessions'), v: S.settings.permsV }; });
+  ok(mg.cust && mg.mgr && mg.cash && mg.sup && mg.v === 3, 'ترقية الصلاحيات والعملاء القدامى بعد إعادة التشغيل');
+  await click('.ub:has-text("المدير")'); await pin('1234'); ok(await ev(() => ui.page) === 'pos' && !(await p.isVisible('text=يحتاج موافقة')), 'المدير يدخل شاشة البيع بدون طلب PIN صلاحيات');
+  await ev(() => go('settings')); ok(!(await p.isVisible('text=يحتاج موافقة')), 'المدير يفتح الإعدادات بدون PIN');
+  const rl = await ev(() => { const b = S.products.find(p => p.name === 'برجر'); S.settings.logo = b.image; lockScreen(); return document.querySelector('.logo-img').src === FILES[b.image]; });
+  ok(rl, 'شاشة الدخول بتعرض لوجو المطعم المرفوع'); await ev(() => { S.settings.logo = ''; lockScreen(); });
+  ok(await ev(() => document.querySelector('.logo-img').src === LOGO), 'لو مفيش لوجو للمطعم يظهر لوجو AZPOS');
+  ok(await p.evaluate(() => new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalWidth === 240); i.onerror = () => r(false); i.src = LOGO; })), 'اللوجو PNG سليم');
   ok(errors.length === 0, 'لا توجد أخطاء JavaScript' + (errors.length ? ': ' + errors.join(' | ') : ''));
   console.log(`\nالنتيجة: ${pass} نجح، ${fail} فشل`);
   await b.close(); srv.close(); process.exit(fail ? 1 : 0);

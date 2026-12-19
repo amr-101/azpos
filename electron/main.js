@@ -7,6 +7,8 @@ let autoUpdater = null; try { ({ autoUpdater } = require('electron-updater')); }
 const { rasterFromBitmap, sendRaw, FEED_CUT, DRAWER } = require('./escpos');
 
 if (!app.requestSingleInstanceLock()) app.quit();
+// POS PCs often have old/weak GPUs that corrupt images (colored noise). Software rendering is stable and fast enough for this UI.
+app.disableHardwareAcceleration();
 
 // Data folder: portable build → next to the exe; installed → per-user AppData (survives updates/uninstall)
 function dataDir() {
