@@ -80,8 +80,7 @@ async function finalizeOrder(o){const t=totals(o);o.totals=t;o.state='paid';o.pa
   consumeRecipe(o.lines,'sale','#'+o.no);
   for(const l of o.lines){const p=prod(l.pid);if(p&&p.track&&!hasRecipe(p)){p.stock=r2(p.stock-l.qty);persist('products',p);
     const m={id:uid(),at:Date.now(),user:ui.user.name,pid:p.id,name:p.name,qty:-l.qty,type:'sale',ref:'#'+o.no,cost:(l.cost||0)*l.qty};S.stockLog.unshift(m);persist('stockLog',m)}}
-  if(otype(o.type).kind==='delivery'&&o.cust.phone){const c=S.customers.find(c=>c.phone===o.cust.phone),d={id:o.cust.phone,phone:o.cust.phone,name:o.cust.name,address:o.cust.address,zone:o.cust.zone};
-    if(c)Object.assign(c,d);else S.customers.push(d);persist('customers',c||d)}
+  if(validPhone(o.cust.phone)){const c=upsertCustomer({phone:o.cust.phone,name:o.cust.name,address:o.cust.address,zone:o.cust.zone});if(c&&!o.cust.addrId){const a=c.addresses.find(x=>x.address===o.cust.address);if(a)o.cust.addrId=a.id}}
   if(S.settings.autoKitchen&&kitchenDiff(o).length)sendKitchen(o,{quiet:true});
   if(!o.stage)o.stage=o.tickets.some(x=>!x.done)?'preparing':'done';
   olog(o,'دفع '+money(t.total)+' — '+o.payments.map(p=>p.method).join(' + '));saveOrder(o);await flush()}

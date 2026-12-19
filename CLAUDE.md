@@ -23,12 +23,12 @@
 ## خريطة الملفات (كل الـ JS متجمع في scope واحد بالترتيب ده)
 | الملف | فيه إيه |
 |---|---|
-| `app/js/core.js` | أدوات (`$ esc fmt money uid sum`)، والتخزين (`Store` ديسكتوب/IndexedDB، و`persist/unpersist/flush`)، و`PERMS` والصلاحيات (`can`، و`requirePerm` = موافقة مدير بالـ PIN)، و`toast/modal/askText/confirmBox`، والصور (`pickImage`)، و**`seedData`** (بيانات أول تشغيل)، و`COLS` (أسماء الجداول)، والـ getters (`prod item uom cat ord zone table otype curSession`) |
+| `app/js/core.js` | **`PERM_GROUPS`/`PERMS`/`STAFF_PERMS`** (الصلاحيات التفصيلية: شاشات `p_*` وإعدادات `set:*`)، و`validPhone custByPhone upsertCustomer` (العملاء)، و`migrate()` (ترقية بيانات الإصدارات القديمة)، و أدوات (`$ esc fmt money uid sum`)، والتخزين (`Store` ديسكتوب/IndexedDB، و`persist/unpersist/flush`)، و`PERMS` والصلاحيات (`can`، و`requirePerm` = موافقة مدير بالـ PIN)، و`toast/modal/askText/confirmBox`، والصور (`pickImage`)، و**`seedData`** (بيانات أول تشغيل)، و`COLS` (أسماء الجداول)، والـ getters (`prod item uom cat ord zone table otype curSession`) |
 | `app/js/orders.js` | منطق الطلب: `newOrder totals lineTotal addProduct setQty recordVoid`، و**الوصفات** (`hasRecipe convQty recipeCost productCost recipeNeeds itemMove consumeRecipe`)، و`stockOK`، والمطبخ (`kitchenDiff sendKitchen`، بدون تكرار بمفتاح `order.id:version`)، و`moveLines mergeOrders`، و`finalizeOrder` (الدفع وخصم المخزون)، و`createRefund`، و`stockMove` (مخزون المنتجات المباشر)، و`sessionCash` |
 | `app/js/print.js` | قوالب الطباعة (`receiptBody kitchenBody paperCSS doc`)، و`printersFor(role,o)`، و`queueJob/runJob` (سجل الطباعة وإعادة المحاولة)، و`printReceipt printKitchenTicket printHTMLDoc openDrawer` |
 | `app/js/pos.js` | شاشة الكاشير: `renderPOS` (شريط الأزرار `.abar`)، و`drawCats drawGrid` (مربعات الأقسام ثم المنتجات)، و`configure` (الإضافات والملاحظات)، و`drawOrder` (لوحة الطلب)، و`moreMenu` (قائمة ⋯)، و`dropMenu`، والخصم والقسيمة والفاقد والنادل وملاحظة المطبخ، و`moveDialog splitDialog transferTable`، والطاولات (`renderFloor tapTable`)، والدفع (`startPay renderPayment payAdd payKey payQuick validatePay`)، و`renderReceipt` |
-| `app/js/session.js` | `renderLogin` (اختيار المستخدم)، و`login lockScreen`، و**`renderHome`** (الداشبورد: بيفتح جلسة، وفيه الخانات، وبيتحقق من التحديث)، و`renderSession` (الصندوق)، و`openSession cashMove closeSessionDialog`، و**`printZ`** (تقرير نهاية الجلسة) |
-| `app/js/back.js` | الطلبات (`renderOrders orderPanel orderMore ordersFilter advance assignDriver`)، و`orderDetails reprint kReprint refundDialog printRefund`، والمطبخ KDS (`renderKitchen ticketDone`)، و**المخزون** (`renderInventory stockDialog itemForm`)، والتقارير (`REPORTS reportData reportHTML renderReports`)، والسائقين (`renderDrivers`) |
+| `app/js/session.js` | `goStart` (شاشة البداية حسب `settings.startPage`)، و`renderLogin` (اختيار المستخدم)، و`login lockScreen`، و**`renderHome`** (الداشبورد: بيفتح جلسة، وفيه الخانات، وبيتحقق من التحديث)، و`renderSession` (الصندوق)، و`openSession cashMove closeSessionDialog`، و**`printZ`** (تقرير نهاية الجلسة) |
+| `app/js/back.js` | **`renderSessions`** (الجلسات ← طلباتها) و**`renderCustomers custEdit addrForm addrDel openCustomer custStats`** (ملفات العملاء)، و الطلبات (`renderOrders orderPanel orderMore ordersFilter advance assignDriver`)، و`orderDetails reprint kReprint refundDialog printRefund`، والمطبخ KDS (`renderKitchen ticketDone`)، و**المخزون** (`renderInventory stockDialog itemForm`)، والتقارير (`REPORTS reportData reportHTML renderReports`)، والسائقين (`renderDrivers`) |
 | `app/js/settings.js` | `SET_MENU` (القائمة الجانبية)، و`SCREENS.{app,prefs,printers,payments,types,tables,products,categories,stockCats,stockItems,uoms,mods,coupons,delivery,users,roles,tax,logs,data,about}`، و`crud()` (جدول قابل للتعديل)، و`printerForm productForm` (فيه محرر الوصفة `drawRec`)، و`modForm userForm clearTx` |
 | `app/js/app.js` | `PAGES` والراوتر `go/render`، و`navDrawer`، و`applyTheme`، واختصارات الكيبورد، و`boot`، و**`checkUpdates updateDialog`** (بعد 15 ثانية وعند فتح الداشبورد) |
 | `app/styles.css` | كل التصميم (لون أساسي `--blue`، ممكن يتغير من التفضيلات) |
@@ -41,11 +41,14 @@
 - **المنتجات:** `products{id,name,cat,price,cost,image,barcode,track,stock,mods[],recipe[{item,qty,uom}]}`. لو فيها recipe، التكلفة من الوصفة والخصم بيبقى من الخامات.
 - **المخزن:** `stockItems{id,name,cat→stockCats,uom,cost(متوسط),stock,min}` و`uoms{id,name,cat,ratio}` و`stockLog` (فيه `iid` للخامة أو `pid` للمنتج).
 - **الطلبات:** `orders{state open|paid|cancelled, stage, lines[{id,pid,name,price,cost,qty,mods,note,disc}], kitchen{version,sent}, tickets[], payments[], log[]}`.
+- **العملاء:** `customers{id=phone,phone,name,addresses[{id,label,address,zone}],notes,createdAt}`. والطلب بيشيل `cust{phone,name,address,zone,addrId,driver,found}`.
 - **باقي المجموعات:** `sessions{moves[]}`، و`returns`، و`voids`، و`printers{role,conn,ip,cats,types}`، و`orderTypes{kind}`، و`floors`، و`tables`، و`users{pin=sha256}`، و`roles{perms}`.
 
 ## اتعمل
 - v1.0.0: النظام كامل (راجع `docs/ANALYSIS.md`).
 - v1.0.1: التحقق من التحديثات + سكريبت الإصدار + تقرير نهاية الجلسة تلقائي وزرار إعادة طباعة + خامات وأقسام مخزن ووحدات قياس ووصفات وتكلفة من الوصفة ومتوسط التكلفة عند الاستلام + تقرير استهلاك الخامات.
+
+- v1.0.2 (منشور): خط Cairo مدمج (`app/fonts` ← `build-html.js`)، وإصلاح صورة المنتج (`.pimg`)، وشاشة البداية، وصلاحيات تفصيلية، وشاشة الجلسات، وملفات العملاء بأكتر من عنوان، والتحقق من الموبايل والبحث، وترقية البيانات القديمة.
 
 ## باقي / أفكار
 - تشغيل أكتر من جهاز على الشبكة (سيرفر LAN): شاشة مطبخ على جهاز تاني.

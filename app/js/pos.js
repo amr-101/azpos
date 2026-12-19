@@ -100,14 +100,24 @@ function configure(pid,line){const p=prod(pid),groups=(p.mods||[]).map(g=>S.modG
      if(line&&sentQty(curOrder(),line))return toast('لا يمكن تعديل اختيارات صنف أُرسل للمطبخ — أضفه كسطر جديد','warn');
      addAndShow(p,mods,note,st.qty,line)}};draw()}
 
-function custForm(o){const c=o.cust,zs=S.zones.filter(z=>z.active),ds=S.drivers.filter(d=>d.active);
-  return`<div class="dlv"><input id="cphone" inputmode="tel" placeholder="📞 الموبايل" value="${esc(c.phone)}" oninput="setCust('phone',this.value)"><input placeholder="اسم العميل" value="${esc(c.name)}" oninput="setCust('name',this.value)">
+function custForm(o){const c=o.cust,cu=custByPhone(c.phone),zs=S.zones.filter(z=>z.active),ds=S.drivers.filter(d=>d.active);
+  return`<div class="dlv"><div class="w row"><input id="cphone" class="grow ltr" inputmode="tel" maxlength="11" placeholder="📞 01xxxxxxxxx" value="${esc(c.phone)}" oninput="setCust('phone',this.value)" onkeydown="if(event.key==='Enter')custSearch()"><button class="btn sm pri" id="csearch" onclick="custSearch()">🔍 بحث</button></div>
+   ${c.phone&&!validPhone(c.phone)&&c.phone.length>=3?'<div class="w help r">الرقم لازم 11 رقم ويبدأ بـ 010 / 011 / 012 / 015</div>':c.found==='new'?'<div class="w help warn-t">عميل جديد — ملفه هيتسجل تلقائي مع الطلب</div>':cu?`<div class="w help g">✓ عميل مسجل — ${custStats(cu).paid.length} طلب سابق <a class="blue" onclick="openCustomer('${cu.phone}')">الملف</a></div>`:''}
+   <input id="cname" class="w" placeholder="اسم العميل" value="${esc(c.name)}" oninput="setCust('name',this.value)">
+   ${cu&&cu.addresses.length?`<select id="caddr" class="w" onchange="pickAddr(this.value)">${cu.addresses.map(a=>`<option value="${a.id}" ${c.addrId===a.id?'selected':''}>📍 ${esc(a.label)} — ${esc(a.address)}</option>`).join('')}<option value="new">＋ إضافة عنوان جديد</option></select>`:''}
    <select onchange="setCust('zone',this.value)"><option value="">المنطقة</option>${zs.map(z=>`<option value="${z.id}" ${c.zone==z.id?'selected':''}>${esc(z.name)} (${fmt(z.fee)})</option>`).join('')}</select>
-   <select onchange="setCust('driver',this.value)"><option value="">🛵 المندوب</option>${ds.map(d=>`<option value="${d.id}" ${c.driver==d.id?'selected':''}>${esc(d.name)}</option>`).join('')}</select>
-   <input class="w" placeholder="العنوان بالتفصيل" value="${esc(c.address)}" oninput="setCust('address',this.value)"></div>`}
-function setCust(k,v){const o=curOrder();if(!o)return;o.cust[k]=v;
-  if(k==='phone'&&v.length>=10){const c=S.customers.find(c=>c.phone===v);if(c){Object.assign(o.cust,{name:c.name,address:c.address,zone:c.zone});saveOrder(o);drawOrder();toast('تم استرجاع بيانات العميل: '+c.name,'ok');return}}
-  saveOrder(o);if(k==='zone')drawOrder()}
+   <select onchange="setCust('driver',this.value)"><option value="">🛵 السائق</option>${ds.map(d=>`<option value="${d.id}" ${c.driver==d.id?'selected':''}>${esc(d.name)}</option>`).join('')}</select>
+   <input id="caddress" class="w" placeholder="العنوان بالتفصيل" value="${esc(c.address)}" oninput="setCust('address',this.value)"></div>`}
+function refreshCust(){if($('#custdlg'))custDialog();else drawOrder()}
+function setCust(k,v){const o=curOrder();if(!o)return;if(k==='phone'){v=String(v).replace(/\D/g,'').slice(0,11);const i=$('#cphone');if(i&&i.value!==v)i.value=v;if(o.cust.phone!==v){o.cust.found='';o.cust.addrId=''}}
+  o.cust[k]=v;if(k==='address')o.cust.addrId='';saveOrder(o);if(k==='phone'&&v.length===11&&validPhone(v))return custSearch(true);if(k==='zone')refreshCust()}
+function custSearch(auto){const o=curOrder();if(!o)return;const ph=o.cust.phone;if(!validPhone(ph)){if(!auto)toast('رقم الموبايل لازم 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015','err');return refreshCust()}
+  const cu=custByPhone(ph);if(cu){o.cust.found='old';o.cust.name=cu.name;const a=cu.addresses.find(x=>x.id===o.cust.addrId)||cu.addresses[0];if(a)Object.assign(o.cust,{addrId:a.id,address:a.address,zone:a.zone});
+    toast('✓ العميل موجود: '+cu.name+(cu.addresses.length>1?' — عنده '+cu.addresses.length+' عناوين، اختار العنوان':''),'ok')}
+  else{o.cust.found='new';if(!auto)toast('رقم جديد — اكتب الاسم والعنوان وهيتعمل ملف للعميل','warn')}
+  saveOrder(o);refreshCust();setTimeout(()=>{const n=$('#cname');if(n&&!o.cust.name)n.focus()},50)}
+function pickAddr(id){const o=curOrder(),cu=custByPhone(o.cust.phone);if(id==='new')return addrForm(cu.phone,null,a=>{Object.assign(o.cust,{addrId:a.id,address:a.address,zone:a.zone});saveOrder(o);refreshCust()});
+  const a=cu.addresses.find(x=>x.id===id);Object.assign(o.cust,{addrId:a.id,address:a.address,zone:a.zone});saveOrder(o);refreshCust()}
 function switchOrder(id){ui.orderId=id;ui.sel=null;ui.npBuf='';drawOrder();drawGrid()}
 function selLine(id){ui.sel=id;ui.npBuf='';ui.npAuth=null;drawOrder()}
 function setType(id){const t=otype(id);let o=curOrder();if(!o){ui.nextType=id;if(t.kind==='dinein'&&tablesOn())return go('floor');return drawOrder()}
@@ -134,8 +144,9 @@ function orderDiscount(){const o=curOrder();if(!o||!o.lines.length)return;requir
    $$('[data-t]').forEach(b=>b.onclick=()=>{d.type=b.dataset.t;d.v=0;draw()});$$('[data-v]').forEach(b=>b.onclick=()=>{$('#dv').value=b.dataset.v});
    const ap=v=>{o.disc={type:d.type,v};olog(o,`خصم الطلب ${v}${d.type==='pct'?'%':''} بواسطة ${u.name}`);saveOrder(o);closeModal();drawOrder()};
    $('#dok').onclick=()=>{let v=Math.max(0,+$('#dv').value||0);if(d.type==='pct')v=Math.min(100,v);ap(v)};$('#d0').onclick=()=>ap(0)};draw()})}
-function custDialog(){const o=curOrder();if(!o)return;modal('👤 بيانات العميل',`<div class="form1">${custForm(o)}</div><div class="help mt">اكتب رقم الموبايل لاسترجاع بيانات عميل سابق.</div>`,`<button class="btn pri" onclick="closeModal();drawOrder()">تم</button>`)}
+function custDialog(){const o=curOrder();if(!o)return;modal('👤 بيانات العميل',`<div class="form1" id="custdlg">${custForm(o)}</div><div class="help mt">اكتب الموبايل واضغط بحث: لو مسجل هتظهر بياناته وعناوينه، ولو جديد هيتعمل له ملف تلقائي.</div>`,`<button class="btn pri" onclick="closeModal();drawOrder()">تم</button>`)}
 function validateOrder(o){if(!o.lines.length){toast('الطلب فارغ','warn');return false}const t=otype(o.type);
+  if(o.cust.phone&&!validPhone(o.cust.phone)){toast('رقم الموبايل غير صحيح (11 رقم يبدأ بـ 010/011/012/015)','err');return false}
   if(t.kind==='delivery'){const m=[!o.cust.phone&&'الموبايل',!o.cust.name&&'الاسم',!o.cust.zone&&'المنطقة',!o.cust.address&&'العنوان'].filter(Boolean);if(m.length){toast('بيانات الدليفري ناقصة: '+m.join('، '),'err');return false}}
   if(t.kind==='dinein'&&tablesOn()&&!o.table){toast('اختر طاولة للطلب','err');ui.pick={mode:'assign',orderId:o.id};go('floor');return false}return true}
 function kitchenNow(){const o=curOrder();if(!o)return;if(!validateOrder(o))return;sendKitchen(o);drawOrder();if(o.table&&S.settings.backToFloor!==false)setTimeout(()=>go('floor'),400)}

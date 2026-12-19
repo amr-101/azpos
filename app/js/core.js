@@ -45,7 +45,19 @@ function flush(){clearTimeout(flushTimer);if(!queue.size)return flushing;
 window.addEventListener('beforeunload',()=>flush());
 
 /* ---------- permissions ---------- */
-const PERMS={discount:'خصم',price:'تعديل السعر',void:'حذف/تقليل صنف أُرسل للمطبخ',cancel:'إلغاء طلب',refund:'مرتجع',reprint:'إعادة طباعة',transfer:'نقل وتقسيم',cash:'إيداع/سحب نقدية',drawer:'فتح الدرج',close:'إغلاق الجلسة',reports:'التقارير',cost:'رؤية التكلفة والربح',stock:'المخزون والهالك',settings:'الإعدادات'};
+const PERM_GROUPS=[
+ ['الشاشات',{p_pos:'شاشة البيع',p_floor:'الطاولات',p_orders:'الطلبات',p_kitchen:'شاشة المطبخ',p_drivers:'طلبات السائقين',p_customers:'العملاء',p_session:'الصندوق والجلسة الحالية',p_sessions:'سجل الجلسات',stock:'المخزون والتوالف',reports:'التقارير'}],
+ ['عمليات البيع',{discount:'خصم',price:'تعديل السعر',void:'حذف/تقليل صنف أُرسل للمطبخ',cancel:'إلغاء طلب',refund:'مرتجع',reprint:'إعادة طباعة',transfer:'نقل وتقسيم ودمج',delivery:'تعيين سائق وحالة التوصيل',customer_edit:'إضافة وتعديل العملاء',cost:'رؤية التكلفة والربح'}],
+ ['الصندوق',{open_session:'فتح جلسة',cash:'إيداع/سحب نقدية',drawer:'فتح الدرج',close:'إنهاء الجلسة'}],
+ ['الإعدادات',{'set:app':'إعدادات التطبيق','set:prefs':'التفضيلات','set:printers':'الطابعات','set:payments':'طرق الدفع','set:types':'أنواع الطلبات','set:tables':'الصالات والطاولات','set:products':'المنتجات','set:categories':'أقسام المنتجات','set:stockCats':'أقسام المخزن','set:stockItems':'خامات المخزن','set:uoms':'وحدات القياس','set:mods':'الإضافات والملاحظات','set:coupons':'قسائم الخصم','set:delivery':'التوصيل والسائقين','set:users':'المستخدمين','set:roles':'الصلاحيات','set:tax':'الضرائب','set:logs':'السجلات','set:data':'النسخ الاحتياطي','set:about':'التحديثات'}]];
+const PERMS=Object.assign({},...PERM_GROUPS.map(g=>g[1]));
+const STAFF_PERMS=['p_pos','p_floor','p_orders','p_kitchen','p_drivers','p_customers','p_session','open_session','transfer','delivery','customer_edit','set:about'];
+const validPhone=v=>/^01[0125]\d{8}$/.test(String(v||'').trim());
+const custByPhone=ph=>S.customers.find(c=>c.phone===String(ph||'').trim());
+function upsertCustomer(d){let c=custByPhone(d.phone);if(!validPhone(d.phone))return null;
+  if(!c){c={id:d.phone,phone:d.phone,name:d.name||'',addresses:[],notes:'',createdAt:Date.now(),createdBy:(ui.user||{}).name||''};S.customers.push(c);audit('عميل جديد '+c.name,c.phone)}
+  if(d.name)c.name=d.name;if(d.address&&!c.addresses.some(a=>a.address===d.address&&a.zone==d.zone))c.addresses.push({id:uid(),label:d.label||'عنوان '+(c.addresses.length+1),address:d.address,zone:d.zone||''});
+  persist('customers',c);return c}
 const ui={page:'login',user:null,orderId:null,cat:null,q:'',sel:null,npMode:'qty',npBuf:'',sub:null,floor:null,
   rf:{from:dayKey(Date.now()),to:dayKey(Date.now()),user:'',type:'',pm:'',cat:'',session:'',tab:'summary'},of:{from:dayKey(Date.now()),to:dayKey(Date.now()),state:'',q:''},
   pin:'',pinCb:null,pinUser:null,fails:0,lockUntil:0,pay:null,pick:null,modalStack:0};
@@ -95,8 +107,8 @@ async function seedData(){const pin=await hashPin('1234'),pin2=await hashPin('11
  const allP=Object.keys(PERMS);
  return{
   settings:{id:'main',name:'مطعم AZ',phone:'01000000000',address:'المنيا — شارع الجمهورية',taxNo:'',logo:'',currency:'ج.م',header:'',footer:'شكرًا لزيارتكم ❤',showLogo:true,
-   taxMode:'inclusive',taxRate:14,serviceRate:0,layout:'touch',numpad:true,autoKitchen:true,autoPrintReceipt:true,requireSession:true,allowNegative:false,tables:true,askGuests:true,kds:true,openDrawerOnCash:true,posName:'POS 1',accent:'#4636a8',backToFloor:true,seq:1000,retSeq:0,sesSeq:0,setupDone:false},
-  roles:[{id:'manager',name:'مدير',perms:allP},{id:'supervisor',name:'مشرف',perms:allP.filter(p=>!['settings','cost'].includes(p))},{id:'cashier',name:'كاشير',perms:['transfer']},{id:'waiter',name:'ويتر',perms:[]}],
+   taxMode:'inclusive',taxRate:14,serviceRate:0,layout:'touch',numpad:true,autoKitchen:true,autoPrintReceipt:true,requireSession:true,startPage:'pos',permsV:2,allowNegative:false,tables:true,askGuests:true,kds:true,openDrawerOnCash:true,posName:'POS 1',accent:'#4636a8',backToFloor:true,seq:1000,retSeq:0,sesSeq:0,setupDone:false},
+  roles:[{id:'manager',name:'مدير',perms:allP},{id:'supervisor',name:'مشرف',perms:allP.filter(p=>!p.startsWith('set:')||['set:products','set:categories','set:stockItems','set:about'].includes(p)).filter(p=>p!=='cost')},{id:'cashier',name:'كاشير',perms:STAFF_PERMS},{id:'waiter',name:'ويتر',perms:['p_pos','p_floor','p_kitchen','transfer','set:about']}],
   users:[{id:1,name:'المدير',role:'manager',pin,active:true},{id:2,name:'كاشير 1',role:'cashier',pin:pin2,active:true},{id:3,name:'مشرف الصالة',role:'supervisor',pin:pin3,active:true}],
   categories:[{id:1,name:'ساندوتشات',color:'#155eef',image:'',active:true,sort:1},{id:2,name:'وجبات',color:'#12976b',image:'',active:true,sort:2},{id:3,name:'مشروبات',color:'#0ea5c6',image:'',active:true,sort:3},{id:4,name:'إضافات',color:'#d99016',image:'',active:true,sort:4}],
   modGroups:[{id:1,name:'الحجم',type:'single',required:true,active:true,options:[{id:1,name:'عادي',price:0},{id:2,name:'كبير',price:20}]},
@@ -120,7 +132,7 @@ async function seedData(){const pin=await hashPin('1234'),pin2=await hashPin('11
   payments:[{id:1,name:'نقدي',icon:'💵',cash:true,active:true},{id:2,name:'فيزا',icon:'💳',cash:false,active:true},{id:3,name:'محفظة',icon:'📱',cash:false,active:true},{id:4,name:'إنستاباي',icon:'🏦',cash:false,active:true}],
   zones:[{id:1,name:'وسط البلد',fee:15,active:true},{id:2,name:'شرق النيل',fee:25,active:true},{id:3,name:'غرب المنيا',fee:20,active:true}],
   drivers:[{id:1,name:'محمد حسن',phone:'01011111111',active:true},{id:2,name:'أحمد علي',phone:'01022222222',active:true}],
-  customers:[{id:'01055555555',phone:'01055555555',name:'عميل تجريبي',address:'شارع طه حسين، عمارة 5',zone:1}],
+  customers:[{id:'01055555555',phone:'01055555555',name:'عميل تجريبي',addresses:[{id:'a1',label:'المنزل',address:'شارع طه حسين، عمارة 5',zone:1},{id:'a2',label:'العمل',address:'برج النيل، الدور 3',zone:2}],notes:'',createdAt:Date.now(),createdBy:'النظام'}],
   coupons:[{id:1,code:'WELCOME10',type:'pct',value:10,active:true},{id:2,code:'VIP50',type:'amt',value:50,active:true}],voids:[],
   uoms:[{id:'kg',name:'كيلو',cat:'وزن',ratio:1,active:true},{id:'g',name:'جرام',cat:'وزن',ratio:0.001,active:true},{id:'l',name:'لتر',cat:'حجم',ratio:1,active:true},{id:'ml',name:'مللي',cat:'حجم',ratio:0.001,active:true},{id:'pc',name:'قطعة',cat:'عدد',ratio:1,active:true},{id:'dz',name:'دستة',cat:'عدد',ratio:12,active:true}],
   stockCats:[{id:1,name:'لحوم ودواجن',active:true},{id:2,name:'خبز وتغليف',active:true},{id:3,name:'صوصات وألبان',active:true},{id:4,name:'خضار وزيوت',active:true}],
@@ -133,7 +145,7 @@ async function loadState(){const {cols,files}=await Store.load();FILES=files||{}
   if(!cols.settings||!cols.settings.length){S=await seedData();persist('settings',S.settings);COLS.forEach(c=>persist(c));await flush();return}
   const seed=await seedData();S={settings:{...seed.settings,...cols.settings[0]}};
   COLS.forEach(c=>S[c]=cols[c]||[]);
-  S.orders.sort((a,b)=>b.at-a.at);S.audit.sort((a,b)=>b.at-a.at);S.stockLog.sort((a,b)=>b.at-a.at);S.printJobs.sort((a,b)=>b.at-a.at);S.returns.sort((a,b)=>b.at-a.at);S.voids.sort((a,b)=>b.at-a.at)}
+  migrate();S.orders.sort((a,b)=>b.at-a.at);S.audit.sort((a,b)=>b.at-a.at);S.stockLog.sort((a,b)=>b.at-a.at);S.printJobs.sort((a,b)=>b.at-a.at);S.returns.sort((a,b)=>b.at-a.at);S.voids.sort((a,b)=>b.at-a.at)}
 const prod=id=>S.products.find(p=>p.id==id);
 const item=id=>S.stockItems.find(x=>x.id==id);
 const uom=id=>S.uoms.find(u=>u.id===id)||{id,name:id,ratio:1,cat:''};
@@ -146,3 +158,10 @@ const curSession=()=>S.sessions.find(s=>s.status==='open');
 const sw=(on,fn,title='')=>`<button class="sw ${on?'on':''}" onclick="${fn}" title="${title}" role="switch" aria-checked="${!!on}"></button>`;
 function download(name,data,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click()}
 function csv(rows){return'\ufeff'+rows.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(',')).join('\n')}
+
+/* ---------- data migrations for databases created by older versions ---------- */
+function migrate(){const st=S.settings;
+  if((st.permsV||1)<2){const all=Object.keys(PERMS),sets=all.filter(p=>p.startsWith('set:'));
+    S.roles.forEach(r=>{let ps=new Set(r.perms);if(r.id==='manager')ps=new Set(all);else{STAFF_PERMS.forEach(p=>ps.add(p));if(ps.has('reports'))ps.add('p_sessions');if(ps.has('settings'))sets.forEach(p=>ps.add(p))}ps.delete('settings');r.perms=[...ps];persist('roles',r)});
+    st.permsV=2;st.startPage=st.startPage||'pos';saveSettings()}
+  S.customers.forEach(c=>{if(!c.addresses){c.addresses=c.address?[{id:uid(),label:'العنوان',address:c.address,zone:c.zone||''}]:[];delete c.address;delete c.zone;c.createdAt=c.createdAt||Date.now();persist('customers',c)}})}
