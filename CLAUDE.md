@@ -54,9 +54,9 @@
 - v1.0.4: إصلاح الترقية: `permsV` **مش في defaults** (عشان الـ merge مع defaults كان بيخبّي إن الداتا قديمة)، والجديد بيتحط بعد الـ seed بس. والمدير بياخد أي صلاحية جديدة تلقائي. واللوجو PNG، و`app.disableHardwareAcceleration()`.
 - ⚠ أي إعداد بيستخدم كعلامة ترقية **متتحطوش في `seedData().settings`**.
 - v1.0.5: إعدادات كل نوع طلب جوه `orderTypes` (`tableRequired askGuests serviceRate custStep`) وبتتقري بـ `tableReq(t) custBefore(t) svcRate(t)`، والافتراضي `settings.defaultType` ← `defaultType()`. وعميل الدليفري في نافذة (`custDialog`) والفاتورة فيها `custLine` بس. وإصلاح الصور في Electron: `.prod>.pimg{width:100%}` (الزرار بـ flex في Chromium 130 مكانش بيمطّ العرض). والترقية `typesV`.
+- v1.0.6: **مفاتيح الميزات** `settings.features` و`feat(k)` و`FEATURES` (في core). الصفحات `renderPurchases purchaseForm paySupplier supBalance` و`renderExpenses expenseForm` و`renderDashboard` في back.js. والتقارير ليها عمود ثالث في `REPORTS` باسم الميزة (`repOK`). والولاء: `settings.loyalty{earnPer,pointValue,minRedeem}` و`redeemPoints` و`o.pointsUsed/pointsDisc/pointsEarned` و`customer.points`. والعروض: `offers` و`activeOffer offerDisc` (بتتطبق في `addProduct` كخصم سطر). ووصفة الإضافات: `option.recipe` و`modOpt modRecs` و`recipeDialog` (محرر وصفة مشترك). والدفع النقدي للمورد أو المصروف بيتسجل سحب في الجلسة (`cashOut`).
+- ⚠ `modal()` بيعمل blur للعنصر النشط الأول (عشان الـ change ميكسرش الـ DOM). والبيانات الجديدة (fresh) بتعدّي كمان على `migrate()`.
 
 ## باقي / أفكار
 - تشغيل أكتر من جهاز على الشبكة (سيرفر LAN): شاشة مطبخ على جهاز تاني.
-- المشتريات والموردين (أمر شراء ← استلام خامات).
-- إضافات (modifiers) ليها وصفة.
 - التحديث التلقائي محتاج المستودع **Public**، أو مستودع Releases عام منفصل. لو المستودع Private، العملاء مش هيقدروا يحمّلوا.

@@ -1,7 +1,7 @@
 {
   "name": "azpos",
   "productName": "AZPOS",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "AZPOS — نظام نقاط بيع للمطاعم يعمل أوفلاين (AZ TECH)",
   "main": "electron/main.js",
   "author": "AZ TECH",
@@ -86,7 +86,10 @@
         "repo": "azpos",
         "releaseType": "release"
       }
-    ]
+    ],
+    "releaseInfo": {
+      "releaseNotesFile": "build/release-notes.md"
+    }
   },
   "repository": {
     "type": "git",

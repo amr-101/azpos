@@ -30,7 +30,7 @@ function drawGrid(){const g=$('#grid');if(!ui.q.trim()&&!ui.cat){const cs=S.cate
   g.innerHTML=ps.length?ps.map(p=>{const c=cat(p.cat)||{},out=p.track&&p.stock<=0&&!S.settings.allowNegative,img=imgURL(p.image);
    return`<button class="prod ${out?'out':''}" style="--c:${c.color||'#4636a8'}" id="p${p.id}" onclick="tapProduct(${p.id})" oncontextmenu="event.preventDefault();configure(${p.id})">
    ${inO[p.id]?`<span class="q">${fmt(inO[p.id])}</span>`:''}<div class="pimg">${img?`<img src="${img}" alt="">`:`<span>${p.emoji||esc(p.name[0])}</span>`}</div>
-   <div class="pinfo"><div class="nm">${esc(p.name)}</div><div class="pr">${money(p.price)}</div>${out?'<div class="tag r">نفد</div>':p.track&&p.stock<=5?`<div class="tag warn">باقي ${fmt(p.stock)}</div>`:''}</div></button>`}).join('')
+   <div class="pinfo"><div class="nm">${esc(p.name)}</div><div class="pr">${money(p.price)}</div>${activeOffer(p)?`<div class="tag ofr">🏷 ${esc(activeOffer(p).name)}</div>`:''}${out?'<div class="tag r">نفد</div>':p.track&&p.stock<=5?`<div class="tag warn">باقي ${fmt(p.stock)}</div>`:''}</div></button>`}).join('')
   :`<div class="empty"><i>🔎</i>لا توجد أصناف${ui.q?' تطابق "'+esc(ui.q)+'"':''}</div>`}
 /* top bar actions */
 function typeMenu(btn){dropMenu(btn,S.orderTypes.filter(t=>t.active).map(t=>[`${t.icon||''} ${esc(t.name)}`,()=>setType(t.id)]))}
@@ -48,11 +48,14 @@ function closeDrop(){const d=$('#drop');if(d)d.remove();document.removeEventList
 function moreMenu(btn){const o=curOrder(),has=o&&o.lines.length,ty=o?otype(o.type):{};
   dropMenu(btn,[['＋ نوع الطلب',()=>typeMenu(btn)],['＋ الخصم',orderDiscount,!has],['＋ قسيمة خصم',couponDialog,!has],['＋ فاقد',wasteLine,!ui.sel],['＋ إرسال ملاحظة للمطبخ',kitchenNote,!o],
    ['＋ عدد الزوار',()=>setGuests(),!o],['＋ تقسيم الفاتورة',splitDialog,!has],['＋ نقل أصناف لفاتورة أخرى',moveDialog,!has],['＋ نقل / دمج طاولة',transferTable,!o||ty.kind!=='dinein'||!tablesOn()],
-   ['＋ إضافة / تعديل النادل',waiterDialog,!o],['＋ ملاحظة على الطلب',orderNote,!o],null,['⏏ فتح الدرج',openDrawer],['✖ إلغاء الطلب',cancelCurrent,!o]])}
+   ['＋ إضافة / تعديل النادل',waiterDialog,!o],...(feat('loyalty')?[['🎁 استبدال نقاط الولاء',redeemPoints,!has||!validPhone((o||{cust:{}}).cust.phone)]]:[]),['＋ ملاحظة على الطلب',orderNote,!o],null,['⏏ فتح الدرج',openDrawer],['✖ إلغاء الطلب',cancelCurrent,!o]])}
 function couponDialog(){const o=curOrder();askText('🎟 قسيمة خصم','كود القسيمة',v=>{const c=S.coupons.find(c=>c.active&&c.code.toLowerCase()===v.toLowerCase());if(!c)return toast('كود غير صالح أو غير مفعّل','err');
   o.disc={type:c.type,v:c.value};o.coupon=c.code;olog(o,'قسيمة '+c.code);saveOrder(o);drawOrder();toast('تم تطبيق القسيمة '+c.code,'ok')})}
 function kitchenNote(){const o=curOrder();askText('🛎 ملاحظة للمطبخ','تُرسل فورًا كتذكرة للمطبخ',v=>{const t={key:o.id+':n'+uid(),v:o.kitchen.version,kind:'modify',items:[],note:v,at:Date.now(),done:false};
   t.items=[{name:'📣 '+v,delta:0,op:'ملاحظة',mods:[],note:''}];o.tickets.push(t);olog(o,'ملاحظة للمطبخ: '+v);saveOrder(o);printKitchenTicket(o,t);toast('تم إرسال الملاحظة للمطبخ','ok')},{chips:['استعجال الطلب','العميل وصل','أوقف التحضير مؤقتًا']})}
+function redeemPoints(){const o=curOrder(),c=custByPhone(o.cust.phone),L=S.settings.loyalty;if(!c)return toast('العميل لازم يكون مسجل','warn');const have=(c.points||0),pv=+L.pointValue||0;
+  if(have<(+L.minRedeem||0))return toast(`رصيد النقاط ${have} — أقل حد للاستبدال ${L.minRedeem}`,'warn');const t=totals({...o,pointsDisc:0}),max=Math.min(have,Math.floor((t.total-t.fee)/pv));
+  askText('🎁 استبدال نقاط — '+esc(c.name),`الرصيد ${have} نقطة (النقطة = ${fmt(pv)}) — أقصى استبدال ${max}`,v=>{const n=Math.floor(+v);if(!(n>0)||n>max)return toast('عدد نقاط غير صحيح','err');o.pointsUsed=n;o.pointsDisc=r2(n*pv);olog(o,`استبدال ${n} نقطة = ${money(o.pointsDisc)}`);saveOrder(o);drawOrder();toast('تم خصم '+money(o.pointsDisc),'ok')},{type:'number',val:max})}
 function waiterDialog(){const o=curOrder();modal('🧑‍🍳 النادل',`<div class="chips">${S.users.filter(u=>u.active).map(u=>`<button class="chip ${o.waiter===u.id?'on':''}" onclick="closeModal();setWaiter(${u.id})">${esc(u.name)}</button>`).join('')}</div>`)}
 function setWaiter(id){const o=curOrder();o.waiter=id;olog(o,'النادل: '+S.users.find(u=>u.id===id).name);saveOrder(o);drawOrder()}
 function wasteLine(){const o=curOrder(),l=o&&o.lines.find(x=>x.id===ui.sel);if(!l)return toast('اختر الصنف أولًا','warn');requirePerm('stock',u=>askText('🗑 فاقد — '+esc(l.name),'سبب الفاقد (الصنف هيتشال من الطلب ويتسجل هالك)',reason=>{
@@ -128,7 +131,8 @@ function setType(id){const t=otype(id);let o=curOrder();
   if(t.kind!=='dinein'&&o.table){o.table=null}o.type=id;olog(o,'نوع الطلب: '+t.name);saveOrder(o);drawOrder();if(t.kind==='delivery'&&custBefore(t)&&!custOK(o))custDialog()}
 const custOK=o=>validPhone(o.cust.phone)&&o.cust.name&&o.cust.zone&&o.cust.address;
 function custLine(o,ty){const c=o.cust;
-  if(ty.kind==='delivery')return custOK(o)?`<button class="cline" onclick="custDialog()"><b>🛵 ${esc(c.name)} • <span class="ltr">${esc(c.phone)}</span></b><small>${esc((zone(c.zone)||{}).name||'')} — ${esc(c.address)}${c.driver?' • '+esc((S.drivers.find(d=>d.id==c.driver)||{}).name||''):''}</small><i>✎</i></button>`
+  const pts=feat('loyalty')&&custByPhone(c.phone)?` • 🎁 ${custByPhone(c.phone).points||0} نقطة`:'';
+  if(ty.kind==='delivery')return custOK(o)?`<button class="cline" onclick="custDialog()"><b>🛵 ${esc(c.name)} • <span class="ltr">${esc(c.phone)}</span>${pts}</b><small>${esc((zone(c.zone)||{}).name||'')} — ${esc(c.address)}${c.driver?' • '+esc((S.drivers.find(d=>d.id==c.driver)||{}).name||''):''}</small><i>✎</i></button>`
     :`<button class="cline need" onclick="custDialog()"><b>＋ بيانات عميل الدليفري</b><small>مطلوبة قبل الدفع أو الإرسال</small></button>`;
   if(ty.kind==='dinein'&&tablesOn()&&!o.table)return`<button class="cline ${tableReq(ty)?'need':''}" onclick="ui.pick={mode:'assign',orderId:'${o.id}'};go('floor')"><b>🍽 اختيار طاولة</b><small>${tableReq(ty)?'مطلوب':'اختياري'}</small></button>`;
   return''}

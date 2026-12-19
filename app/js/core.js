@@ -47,12 +47,16 @@ window.addEventListener('beforeunload',()=>flush());
 
 /* ---------- permissions ---------- */
 const PERM_GROUPS=[
- ['الشاشات',{p_pos:'شاشة البيع',p_floor:'الطاولات',p_orders:'الطلبات',p_kitchen:'شاشة المطبخ',p_drivers:'طلبات السائقين',p_customers:'العملاء',p_session:'الصندوق والجلسة الحالية',p_sessions:'سجل الجلسات',stock:'المخزون والتوالف',reports:'التقارير'}],
+ ['الشاشات',{p_pos:'شاشة البيع',p_floor:'الطاولات',p_orders:'الطلبات',p_kitchen:'شاشة المطبخ',p_drivers:'طلبات السائقين',p_customers:'العملاء',p_session:'الصندوق والجلسة الحالية',p_sessions:'سجل الجلسات',p_dashboard:'داشبورد المدير',p_purchases:'المشتريات والموردين',p_expenses:'المصروفات',stock:'المخزون والتوالف',reports:'التقارير'}],
  ['عمليات البيع',{discount:'خصم',price:'تعديل السعر',void:'حذف/تقليل صنف أُرسل للمطبخ',cancel:'إلغاء طلب',refund:'مرتجع',reprint:'إعادة طباعة',transfer:'نقل وتقسيم ودمج',delivery:'تعيين سائق وحالة التوصيل',customer_edit:'إضافة وتعديل العملاء',cost:'رؤية التكلفة والربح'}],
  ['الصندوق',{open_session:'فتح جلسة',cash:'إيداع/سحب نقدية',drawer:'فتح الدرج',close:'إنهاء الجلسة'}],
- ['الإعدادات',{'set:app':'إعدادات التطبيق','set:prefs':'التفضيلات','set:printers':'الطابعات','set:payments':'طرق الدفع','set:types':'أنواع الطلبات','set:tables':'الصالات والطاولات','set:products':'المنتجات','set:categories':'أقسام المنتجات','set:stockCats':'أقسام المخزن','set:stockItems':'خامات المخزن','set:uoms':'وحدات القياس','set:mods':'الإضافات والملاحظات','set:coupons':'قسائم الخصم','set:delivery':'التوصيل والسائقين','set:users':'المستخدمين','set:roles':'الصلاحيات','set:tax':'الضرائب','set:logs':'السجلات','set:data':'النسخ الاحتياطي','set:about':'التحديثات'}]];
+ ['الإعدادات',{'set:app':'إعدادات التطبيق','set:prefs':'التفضيلات','set:printers':'الطابعات','set:payments':'طرق الدفع','set:types':'أنواع الطلبات','set:tables':'الصالات والطاولات','set:products':'المنتجات','set:categories':'أقسام المنتجات','set:stockCats':'أقسام المخزن','set:stockItems':'خامات المخزن','set:uoms':'وحدات القياس','set:mods':'الإضافات والملاحظات','set:coupons':'قسائم الخصم','set:delivery':'التوصيل والسائقين','set:users':'المستخدمين','set:roles':'الصلاحيات','set:tax':'الضرائب','set:logs':'السجلات','set:data':'النسخ الاحتياطي','set:about':'التحديثات','set:features':'الميزات (تفعيل/إلغاء)','set:suppliers':'الموردين','set:expenseCats':'بنود المصروفات','set:loyalty':'نقاط الولاء','set:offers':'العروض'}]];
 const PERMS=Object.assign({},...PERM_GROUPS.map(g=>g[1]));
 const STAFF_PERMS=['p_pos','p_floor','p_orders','p_kitchen','p_drivers','p_customers','p_session','open_session','transfer','delivery','customer_edit','set:about'];
+const FEATURES=[['dashboard','📈 داشبورد المدير','شاشة ملخص سريع لمبيعات اليوم والتنبيهات'],['purchases','🚚 المشتريات والموردين','فواتير شراء الخامات وترحيلها للمخزن وأرصدة الموردين'],['expenses','💸 المصروفات والأرباح','تسجيل المصروفات وتقرير الأرباح والخسائر'],
+ ['loyalty','🎁 نقاط الولاء','العميل يجمع نقاط مع كل طلب ويستبدلها بخصم'],['offers','🏷 العروض','خصومات تلقائية بمواعيد (Happy Hour) على أصناف أو أقسام'],['modRecipes','🧂 وصفة للإضافات','الإضافات (زي جبنة زيادة) تسحب من الخامات وتدخل في التكلفة']];
+const feat=k=>!!((S&&S.settings.features)||{})[k];
+const DEFAULT_EXP_CATS=()=>['إيجار','كهرباء','مياه وغاز','مرتبات','صيانة','تسويق','نثريات'].map((n,i)=>({id:i+1,name:n,active:true}));
 const validPhone=v=>/^01[0125]\d{8}$/.test(String(v||'').trim());
 const custByPhone=ph=>S.customers.find(c=>c.phone===String(ph||'').trim());
 function upsertCustomer(d){let c=custByPhone(d.phone);if(!validPhone(d.phone))return null;
@@ -73,7 +77,8 @@ async function hashPin(pin){const b=await crypto.subtle.digest('SHA-256',new Tex
 function toast(msg,type='',act){const t=document.createElement('div');t.className='toast '+type;t.innerHTML=`<span>${esc(msg)}</span>`;
   if(act){const b=document.createElement('button');b.textContent=act.label;b.onclick=()=>{act.fn();t.remove()};t.appendChild(b)}
   $('#toasts').appendChild(t);setTimeout(()=>t.remove(),act?6000:type==='err'?4500:2600)}
-function modal(title,body,foot='',cls=''){$('#modal').innerHTML=`<div class="ov" onmousedown="if(event.target===this&&!this.dataset.lock)closeModal()"><div class="md ${cls}" role="dialog"><div class="mh"><h3>${title}</h3><button class="x" onclick="closeModal()" aria-label="إغلاق">✕</button></div><div class="mbd">${body}</div>${foot?`<div class="mf">${foot}</div>`:''}</div></div>`;
+function modal(title,body,foot='',cls=''){const ae=document.activeElement;if(ae&&ae!==document.body&&$('#modal').contains(ae))ae.blur(); // flush pending 'change' before replacing the DOM
+  $('#modal').innerHTML=`<div class="ov" onmousedown="if(event.target===this&&!this.dataset.lock)closeModal()"><div class="md ${cls}" role="dialog"><div class="mh"><h3>${title}</h3><button class="x" onclick="closeModal()" aria-label="إغلاق">✕</button></div><div class="mbd">${body}</div>${foot?`<div class="mf">${foot}</div>`:''}</div></div>`;
   const f=$('#modal [autofocus]');if(f)setTimeout(()=>f.focus(),30)}
 function closeModal(){$('#modal').innerHTML='';ui.pinCb=null}
 const isModal=()=>!!$('#modal').innerHTML;
@@ -134,6 +139,8 @@ async function seedData(){const pin=await hashPin('1234'),pin2=await hashPin('11
   zones:[{id:1,name:'وسط البلد',fee:15,active:true},{id:2,name:'شرق النيل',fee:25,active:true},{id:3,name:'غرب المنيا',fee:20,active:true}],
   drivers:[{id:1,name:'محمد حسن',phone:'01011111111',active:true},{id:2,name:'أحمد علي',phone:'01022222222',active:true}],
   customers:[{id:'01055555555',phone:'01055555555',name:'عميل تجريبي',addresses:[{id:'a1',label:'المنزل',address:'شارع طه حسين، عمارة 5',zone:1},{id:'a2',label:'العمل',address:'برج النيل، الدور 3',zone:2}],notes:'',createdAt:Date.now(),createdBy:'النظام'}],
+  suppliers:[{id:1,name:'مورد الدواجن',phone:'01033333333',notes:'',active:true},{id:2,name:'مخبز النور',phone:'01044444444',notes:'',active:true}],purchases:[],supplierPays:[],expenses:[],
+  expenseCats:DEFAULT_EXP_CATS(),offers:[{id:1,name:'ساعة السعادة — مشروبات 20%',type:'pct',value:20,products:[],cats:[3],days:[0,1,2,3,4,5,6],from:'15:00',to:'18:00',active:false}],
   coupons:[{id:1,code:'WELCOME10',type:'pct',value:10,active:true},{id:2,code:'VIP50',type:'amt',value:50,active:true}],voids:[],
   uoms:[{id:'kg',name:'كيلو',cat:'وزن',ratio:1,active:true},{id:'g',name:'جرام',cat:'وزن',ratio:0.001,active:true},{id:'l',name:'لتر',cat:'حجم',ratio:1,active:true},{id:'ml',name:'مللي',cat:'حجم',ratio:0.001,active:true},{id:'pc',name:'قطعة',cat:'عدد',ratio:1,active:true},{id:'dz',name:'دستة',cat:'عدد',ratio:12,active:true}],
   stockCats:[{id:1,name:'لحوم ودواجن',active:true},{id:2,name:'خبز وتغليف',active:true},{id:3,name:'صوصات وألبان',active:true},{id:4,name:'خضار وزيوت',active:true}],
@@ -141,9 +148,9 @@ async function seedData(){const pin=await hashPin('1234'),pin2=await hashPin('11
    {id:4,name:'جبنة شيدر',cat:3,uom:'kg',cost:300,stock:5,min:1,active:true},{id:5,name:'صوص ثومية',cat:3,uom:'l',cost:60,stock:8,min:2,active:true},{id:6,name:'بطاطس',cat:4,uom:'kg',cost:25,stock:40,min:10,active:true},{id:7,name:'زيت قلي',cat:4,uom:'l',cost:70,stock:20,min:5,active:true},{id:8,name:'علبة تغليف',cat:2,uom:'pc',cost:3,stock:400,min:50,active:true}],
   printers:[],sessions:[],orders:[],returns:[],stockLog:[],audit:[],printJobs:[]
  }}
-const COLS=['uoms','stockCats','stockItems','coupons','voids','roles','users','categories','modGroups','notes','products','orderTypes','floors','tables','payments','zones','drivers','customers','printers','sessions','orders','returns','stockLog','audit','printJobs'];
+const COLS=['suppliers','purchases','supplierPays','expenseCats','expenses','offers','uoms','stockCats','stockItems','coupons','voids','roles','users','categories','modGroups','notes','products','orderTypes','floors','tables','payments','zones','drivers','customers','printers','sessions','orders','returns','stockLog','audit','printJobs'];
 async function loadState(){const {cols,files}=await Store.load();FILES=files||{};
-  if(!cols.settings||!cols.settings.length){S=await seedData();S.settings.permsV=3;S.settings.typesV=1;persist('settings',S.settings);COLS.forEach(c=>persist(c));await flush();return}
+  if(!cols.settings||!cols.settings.length){S=await seedData();S.settings.permsV=3;S.settings.features=Object.fromEntries(FEATURES.map(f=>[f[0],true]));S.settings.featV=1;S.settings.typesV=1;migrate();persist('settings',S.settings);COLS.forEach(c=>persist(c));await flush();return}
   const seed=await seedData();S={settings:{...seed.settings,...cols.settings[0]}};
   COLS.forEach(c=>S[c]=cols[c]||[]);
   migrate();S.orders.sort((a,b)=>b.at-a.at);S.audit.sort((a,b)=>b.at-a.at);S.stockLog.sort((a,b)=>b.at-a.at);S.printJobs.sort((a,b)=>b.at-a.at);S.returns.sort((a,b)=>b.at-a.at);S.voids.sort((a,b)=>b.at-a.at)}
@@ -162,6 +169,8 @@ function csv(rows){return'\ufeff'+rows.map(r=>r.map(c=>'"'+String(c??'').replace
 
 /* ---------- data migrations for databases created by older versions ---------- */
 function migrate(){const st=S.settings;
+  if(!st.featV){st.features=Object.assign(Object.fromEntries(FEATURES.map(f=>[f[0],false])),st.features||{});if(!S.expenseCats.length){S.expenseCats=DEFAULT_EXP_CATS();persist('expenseCats')}st.featV=1;saveSettings()}
+  st.loyalty=Object.assign({earnPer:10,pointValue:0.5,minRedeem:20},st.loyalty||{});
   const all=Object.keys(PERMS),sets=all.filter(p=>p.startsWith('set:'));
   if((st.permsV||1)<3){ // v1.0.0–1.0.3 databases: give existing roles the new per-screen permissions
     S.roles.forEach(r=>{let ps=new Set(r.perms);if(r.id==='manager')ps=new Set(all);else if(!r.perms.some(p=>p.startsWith('p_'))){STAFF_PERMS.forEach(p=>ps.add(p));if(ps.has('reports'))ps.add('p_sessions');if(ps.has('settings'))sets.forEach(p=>ps.add(p))}ps.delete('settings');r.perms=[...ps];persist('roles',r)});

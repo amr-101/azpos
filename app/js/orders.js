@@ -13,7 +13,7 @@ const lineUnit=l=>r2(l.price+l.mods.reduce((s,m)=>s+m.price,0));
 const lineTotal=l=>r2(lineUnit(l)*l.qty*(1-(l.disc||0)/100));
 const svcRate=t=>(t&&t.serviceRate!==''&&t.serviceRate!=null)?+t.serviceRate:(+S.settings.serviceRate||0);
 function totals(o){const t=otype(o.type);const gross=sum(o.lines,l=>lineUnit(l)*l.qty),sub=sum(o.lines,lineTotal);
-  let disc=o.disc.type==='pct'?sub*Math.min(+o.disc.v||0,100)/100:Math.min(+o.disc.v||0,sub);disc=r2(disc);
+  let disc=o.disc.type==='pct'?sub*Math.min(+o.disc.v||0,100)/100:Math.min(+o.disc.v||0,sub);disc=r2(Math.min(sub,disc+(+o.pointsDisc||0)));
   const base=r2(sub-disc),service=t.kind==='dinein'?r2(base*svcRate(t)/100):0;
   const rate=S.settings.taxMode==='off'?0:(+S.settings.taxRate||0)/100;
   const taxable=base+service,tax=r2(S.settings.taxMode==='exclusive'?taxable*rate:taxable-taxable/(1+rate));
@@ -21,13 +21,19 @@ function totals(o){const t=otype(o.type);const gross=sum(o.lines,l=>lineUnit(l)*
   const total=r2(taxable+(S.settings.taxMode==='exclusive'?tax:0)+fee);
   return{gross,lineDisc:r2(gross-sub),sub,disc,service,tax,fee,total,cost:sum(o.lines,l=>(l.cost||0)*l.qty),qty:sum(o.lines,l=>l.qty)}}
 const paidSum=o=>sum(o.payments,p=>p.amount);
-const sameLine=(l,p,mods,note)=>l.pid===p.id&&l.note===note&&!l.disc&&l.mods.map(m=>m.id).sort().join()===mods.map(m=>m.id).sort().join();
+const sameLine=(l,p,mods,note,d=0)=>l.pid===p.id&&l.note===note&&(+l.disc||0)===d&&l.mods.map(m=>m.id).sort().join()===mods.map(m=>m.id).sort().join();
 /* ---------- recipes (BoM) & units of measure ---------- */
 const hasRecipe=p=>!!(p&&p.recipe&&p.recipe.length);
 function convQty(qty,from,to){const a=uom(from),b=uom(to);if(a.cat&&b.cat&&a.cat!==b.cat)return NaN;return qty*a.ratio/b.ratio}
 function recipeCost(rec){return r2(sum(rec||[],r=>{const it=item(r.item);return it?convQty(+r.qty||0,r.uom,it.uom)*it.cost:0}))}
 const productCost=p=>hasRecipe(p)?recipeCost(p.recipe):(+p.cost||0);
-function recipeNeeds(lines){const need={};lines.forEach(l=>{const p=prod(l.pid);if(!hasRecipe(p))return;p.recipe.forEach(r=>{const it=item(r.item);if(it)need[it.id]=(need[it.id]||0)+convQty(+r.qty,r.uom,it.uom)*l.qty})});return need}
+const modOpt=id=>{for(const g of S.modGroups){const o=g.options.find(x=>x.id==id);if(o)return o}return null};
+const modRecs=mods=>feat('modRecipes')?(mods||[]).flatMap(m=>{const o=modOpt(m.id);return o&&o.recipe?o.recipe:[]}):[];
+function recipeNeeds(lines){const need={};lines.forEach(l=>{const p=prod(l.pid);const rec=[...(hasRecipe(p)?p.recipe:[]),...modRecs(l.mods)];rec.forEach(r=>{const it=item(r.item);if(it)need[it.id]=(need[it.id]||0)+convQty(+r.qty,r.uom,it.uom)*l.qty})});return need}
+/* offers (happy hour): active offer for a product right now */
+function activeOffer(p,at=new Date()){if(!feat('offers'))return null;const hm=String(at.getHours()).padStart(2,'0')+':'+String(at.getMinutes()).padStart(2,'0');
+  return S.offers.find(f=>f.active&&(!f.days||!f.days.length||f.days.includes(at.getDay()))&&(!f.from||!f.to||(f.from<=f.to?hm>=f.from&&hm<f.to:hm>=f.from||hm<f.to))&&((f.products||[]).includes(p.id)||(f.cats||[]).includes(+p.cat)||(!(f.products||[]).length&&!(f.cats||[]).length)))||null}
+function offerDisc(f,unit){if(!f)return 0;return r2(Math.min(100,f.type==='pct'?+f.value:f.type==='amt'?(+f.value/unit*100):Math.max(0,(unit-+f.value)/unit*100)))}
 function itemMove(it,qty,type,reason,ref='',unitCost){qty=Math.round(qty*1e4)/1e4;
   if(type==='receive'&&unitCost>=0&&qty>0){const tot=Math.max(0,it.stock)*it.cost+qty*unitCost;it.cost=r2(tot/(Math.max(0,it.stock)+qty))} // average cost (AVCO)
   const m={id:uid(),at:Date.now(),user:(ui.user||{}).name||'-',iid:it.id,name:it.name,uom:it.uom,qty,type,reason,ref,cost:r2(Math.abs(qty)*(type==='receive'&&unitCost>=0?unitCost:it.cost))};
@@ -38,9 +44,9 @@ function stockOK(p,addQty,o){if(hasRecipe(p)&&!S.settings.allowNegative){const o
     if(short.length){toast('خامات غير كافية: '+short.map(it=>it.name+' (متاح '+fmt(it.stock)+' '+uom(it.uom).name+')').join('، '),'warn');return false}return true}
   if(!p.track||S.settings.allowNegative)return true;const inOpen=S.orders.filter(x=>x.state==='open').reduce((s,x)=>s+sum(x.lines.filter(l=>l.pid===p.id),l=>l.qty),0);
   if(inOpen+addQty>p.stock){toast(`الكمية المتاحة من ${p.name}: ${Math.max(0,p.stock-inOpen+ (o?0:0))}`,'warn');return false}return true}
-function addProduct(o,p,mods=[],note='',qty=1){if(!stockOK(p,qty,o))return null;
-  let l=o.lines.find(l=>sameLine(l,p,mods,note));
-  if(l)l.qty+=qty;else{l={id:uid(),pid:p.id,name:p.name,cat:p.cat,price:p.price,cost:productCost(p),mods,note,qty,disc:0};o.lines.push(l)}
+function addProduct(o,p,mods=[],note='',qty=1){if(!stockOK(p,qty,o))return null;const off=activeOffer(p),unit=p.price+mods.reduce((s,m)=>s+m.price,0),odisc=offerDisc(off,unit);
+  let l=o.lines.find(l=>sameLine(l,p,mods,note,odisc));
+  if(l)l.qty+=qty;else{l={id:uid(),pid:p.id,name:p.name,cat:p.cat,price:p.price,cost:r2(productCost(p)+recipeCost(modRecs(mods))),mods,note,qty,disc:odisc,offer:off?off.name:''};o.lines.push(l)}
   saveOrder(o);return l}
 const sentQty=(o,l)=>o.kitchen.sent[l.id]?o.kitchen.sent[l.id].qty:0;
 /* set qty; reducing below what the kitchen already received requires 'void' permission */
@@ -82,6 +88,7 @@ async function finalizeOrder(o){const t=totals(o);o.totals=t;o.state='paid';o.pa
   for(const l of o.lines){const p=prod(l.pid);if(p&&p.track&&!hasRecipe(p)){p.stock=r2(p.stock-l.qty);persist('products',p);
     const m={id:uid(),at:Date.now(),user:ui.user.name,pid:p.id,name:p.name,qty:-l.qty,type:'sale',ref:'#'+o.no,cost:(l.cost||0)*l.qty};S.stockLog.unshift(m);persist('stockLog',m)}}
   if(validPhone(o.cust.phone)){const c=upsertCustomer({phone:o.cust.phone,name:o.cust.name,address:o.cust.address,zone:o.cust.zone});if(c&&!o.cust.addrId){const a=c.addresses.find(x=>x.address===o.cust.address);if(a)o.cust.addrId=a.id}}
+  if(feat('loyalty')&&validPhone(o.cust.phone)){const c=custByPhone(o.cust.phone);if(c){const L=S.settings.loyalty;o.pointsEarned=Math.floor(t.total/(+L.earnPer||10));c.points=Math.max(0,(c.points||0)-(o.pointsUsed||0)+o.pointsEarned);persist('customers',c)}}
   if(S.settings.autoKitchen&&kitchenDiff(o).length)sendKitchen(o,{quiet:true});
   if(!o.stage)o.stage=o.tickets.some(x=>!x.done)?'preparing':'done';
   olog(o,'دفع '+money(t.total)+' — '+o.payments.map(p=>p.method).join(' + '));saveOrder(o);await flush()}
@@ -96,6 +103,7 @@ async function createRefund(o,picks,{reason,method,restock}){const lines=[];
   lines.forEach(l=>{o.refunded[l.lid]=(o.refunded[l.lid]||0)+l.qty;const p=prod(l.pid);
     if(p&&p.track){const m={id:uid(),at:Date.now(),user:ui.user.name,pid:p.id,name:p.name,qty:restock?l.qty:0,type:restock?'return':'waste',ref:'مرتجع #'+R.no+' / طلب #'+o.no,reason:restock?'':'مرتجع غير صالح: '+reason,cost:l.cost*l.qty};
       if(restock){p.stock=r2(p.stock+l.qty);persist('products',p)}else m.qty=-l.qty;S.stockLog.unshift(m);persist('stockLog',m)}});
+  if(o.pointsEarned&&validPhone(o.cust.phone)){const c=custByPhone(o.cust.phone);if(c){R.pointsBack=Math.min(c.points||0,Math.round(o.pointsEarned*amount/(t.total||1)));c.points=(c.points||0)-R.pointsBack;persist('customers',c)}}
   S.returns.unshift(R);persist('returns',R);olog(o,'مرتجع #'+R.no+' بقيمة '+money(amount)+' — '+reason);saveOrder(o);saveSettings();audit('مرتجع '+money(amount),'#'+o.no);await flush();return R}
 
 /* ---------- stock moves (receive / count / waste) ---------- */
