@@ -10,8 +10,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 20, cache: npm }
       - run: npm ci
       - run: npm i --no-save playwright && npx playwright install --with-deps chromium
@@ -20,16 +20,22 @@ jobs:
     needs: test
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 20, cache: npm }
       - run: npm ci
       - run: npm run build:html
+      - name: Decide (publish only if the commit TITLE contains [publish])
+        id: mode
+        shell: bash
+        run: |
+          TITLE="$(git log -1 --pretty=%s)"
+          if [[ "$GITHUB_REF" == refs/tags/* || "$TITLE" == *"[publish]"* ]]; then echo "publish=true" >> "$GITHUB_OUTPUT"; else echo "publish=false" >> "$GITHUB_OUTPUT"; fi
       - name: Build (upload only)
-        if: ${{ !contains(github.event.head_commit.message, '[publish]') && !startsWith(github.ref, 'refs/tags/') }}
+        if: steps.mode.outputs.publish != 'true'
         run: npx electron-builder --win --x64 --publish never
       - name: Build & publish update to all customers
-        if: ${{ contains(github.event.head_commit.message, '[publish]') || startsWith(github.ref, 'refs/tags/') }}
+        if: steps.mode.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npx electron-builder --win --x64 --publish always

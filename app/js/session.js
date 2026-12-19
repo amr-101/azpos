@@ -1,6 +1,6 @@
 /* ================= Login, POS session (shift) & cash drawer ================= */
 function renderLogin(){ui.pin='';ui.pinUser=null;ui.lq=ui.lq||'';
-  $('#root').innerHTML=`<div class="login"><div class="lcard"><div class="lh"><h2>اختر المستخدم الخاص بك</h2><button class="ib" onclick="renderLogin()" title="تحديث">⟳</button></div>
+  $('#root').innerHTML=`<div class="login"><div class="lcard"><img class="logo-img" src="${LOGO}" alt="AZPOS"><div class="lh"><h2>اختر المستخدم الخاص بك</h2><button class="ib" onclick="renderLogin()" title="تحديث">⟳</button></div>
    <div id="ubox"><div class="sbar"><input id="lq" placeholder="البحث بالاسم" value="${esc(ui.lq)}" oninput="ui.lq=this.value;drawUsers()"><span class="sic">🔍</span></div><div class="ulist" id="ulist"></div></div>
    <div id="pinbox" class="hidden"><div class="row"><button class="btn sm gho" onclick="renderLogin()">⬅ رجوع</button><div class="grow"></div></div><div class="c"><span class="av xl" id="pav"></span><h3 id="pu"></h3><div class="help">أدخل الرقم السري (PIN)</div></div>${pinPad()}</div>
    ${!S.settings.setupDone?`<div class="help mt c">أول تشغيل — المدير <b>1234</b> • كاشير <b>1111</b> • مشرف <b>2222</b></div>`:''}</div>

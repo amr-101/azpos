@@ -20,13 +20,13 @@ let store, win;
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1366, height: 850, minWidth: 1000, minHeight: 640, show: false, backgroundColor: '#f3f6fb',
+    width: 1366, height: 850, minWidth: 1000, minHeight: 640, show: false, backgroundColor: '#14318f',
     title: 'AZPOS', icon: path.join(__dirname, '..', 'build', 'icon.png'), autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, spellcheck: false },
   });
   Menu.setApplicationMenu(null);
   win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
-  win.once('ready-to-show', () => { win.maximize(); win.show(); });
+  win.once('ready-to-show', () => { win.setFullScreen(true); win.show(); }); // opens full screen; F11 toggles
   win.webContents.on('before-input-event', (e, i) => {
     if (i.type !== 'keyDown') return;
     if (i.key === 'F11') { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }

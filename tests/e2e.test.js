@@ -21,7 +21,10 @@ const near = (a, b) => Math.abs(a - b) < 0.011;
   const ask = async (val) => { await p.fill('#askt', String(val)); await click('#askok'); };
 
   console.log('1) الدخول وفتح الجلسة');
-  await p.goto(url); await wait(500);
+  await p.goto(url); await wait(300);
+  ok(await p.isVisible('#splash .sp-logo img'), 'الشاشة الافتتاحية باللوجو ظاهرة');
+  await p.waitForSelector('#splash', { state: 'detached', timeout: 6000 }); ok(true, 'الشاشة الافتتاحية بتختفي لوحدها بعد الأنيميشن');
+  ok(await p.isVisible('.lcard img.logo-img'), 'اللوجو في شاشة الدخول');
   ok(await p.isVisible('text=اختر المستخدم الخاص بك'), 'شاشة اختيار المستخدم');
   await p.fill('#lq', 'كاشير'); ok(await p.locator('.ub').count() === 1, 'البحث بالاسم في المستخدمين'); await p.fill('#lq', ''); await wait();
   await click('.ub:has-text("المدير")'); await pin('9999'); ok(await p.isVisible('#dots'), 'رمز خاطئ مرفوض');
@@ -292,7 +295,7 @@ const near = (a, b) => Math.abs(a - b) < 0.011;
   ok(bx.ib <= bx.nt, 'الصورة فوق الاسم ومش مغطياه');
 
   console.log('15) الحفظ الدائم بعد إعادة التشغيل');
-  const before = await ev(() => S.orders.length); await ev(() => flush()); await p.reload(); await wait(800);
+  const before = await ev(() => S.orders.length); await ev(() => flush()); await p.reload(); await p.waitForSelector('#splash', { state: 'detached', timeout: 6000 });
   ok(await ev(() => S.orders.length) === before && await ev(() => S.products.some(p => p.name === 'برجر' && FILES[p.image])), 'البيانات والصور محفوظة بعد إعادة التحميل');
   await click('.ub:has-text("كاشير 1")'); await pin('1111'); ok(await ev(() => !!curSession() && ui.page === 'pos'), 'الجلسة مستمرة بعد إعادة التشغيل وفتح على شاشة البيع');
   await p.screenshot({ path: path.join(__dirname, 'shots', 'home.png') }).catch(() => {});

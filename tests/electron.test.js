@@ -7,15 +7,16 @@ const jobs = []; const srv = net.createServer(s => { const ch = []; s.on('data',
 const port = srv.address().port;
 async function launch() {
   const app = await electron.launch({ executablePath: require('electron'), args: ['--no-sandbox', path.join(__dirname, '..')], env: { ...process.env, AZPOS_DATA_DIR: dataDir } });
-  const p = await app.firstWindow(); await p.waitForSelector('.ub', { timeout: 20000 }); return { app, p };
+  const p = await app.firstWindow(); await p.waitForSelector('#splash', { state: 'detached', timeout: 20000 }); await p.waitForSelector('.ub', { timeout: 20000 }); return { app, p };
 }
 (async () => {
   console.log('1) تشغيل نسخة الديسكتوب لأول مرة');
   let { app, p } = await launch(); const ev = (f, a) => p.evaluate(f, a); const w = ms => p.waitForTimeout(ms || 200);
   const pin = async d => { for (const k of d) await p.keyboard.press(k); await w(400); };
   ok(await ev(() => IS_NATIVE), 'يعمل كتطبيق ديسكتوب (Native)');
+  ok(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isFullScreen()), 'البرنامج بيفتح ملء الشاشة');
   ok(fs.existsSync(path.join(dataDir, 'azpos.db')), 'ملف قاعدة البيانات azpos.db اتعمل');
-  const upd = await ev(() => azposNative.checkUpdate()); ok(upd && upd.current === '1.0.1', 'التحقق من التحديثات شغال (الإصدار الحالي ' + (upd && upd.current) + ')');
+  const upd = await ev(() => azposNative.checkUpdate()); ok(upd && upd.current === require('../package.json').version, 'التحقق من التحديثات شغال (الإصدار الحالي ' + (upd && upd.current) + ')');
   const info = await ev(() => azposNative.info()); ok(info.dbFile.startsWith(dataDir), 'مسار قاعدة البيانات صحيح');
   await p.click('.ub:has-text("المدير")'); await pin('1234'); await p.fill('#opcash', '300'); await p.click('text=فتح جلسة جديدة'); await w();
   console.log('2) طابعة شبكة (ESC/POS) وطباعة صامتة');

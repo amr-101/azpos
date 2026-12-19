@@ -1,7 +1,7 @@
 {
   "name": "azpos",
   "productName": "AZPOS",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "AZPOS — نظام نقاط بيع للمطاعم يعمل أوفلاين (AZ TECH)",
   "main": "electron/main.js",
   "author": "AZ TECH",
@@ -53,8 +53,7 @@
           ]
         }
       ],
-      "icon": "build/icon.png",
-      "signAndEditExecutable": false
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": false,
@@ -64,7 +63,10 @@
       "createStartMenuShortcut": true,
       "shortcutName": "AZPOS",
       "artifactName": "AZPOS-Setup-${version}.exe",
-      "deleteAppDataOnUninstall": false
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico"
     },
     "portable": {
       "artifactName": "AZPOS-Portable-${version}.exe"

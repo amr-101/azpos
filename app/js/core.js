@@ -1,6 +1,7 @@
 /* ================= AZPOS core: utils, storage, state, permissions, dialogs ================= */
 'use strict';
-const APP_VERSION='__VERSION__'; // injected from package.json by scripts/build-html.js
+const APP_VERSION='__VERSION__';
+const LOGO='__LOGO_SRC__'; // AZPOS logo (data URL) injected by scripts/build-html.js // injected from package.json by scripts/build-html.js
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

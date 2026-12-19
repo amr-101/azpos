@@ -18,7 +18,7 @@ function navDrawer(){const o=openOrders().length,k=S.orders.reduce((n,x)=>n+(x.s
   const items=[['home','🏠','الرئيسية / الجلسة'],['pos','🛒','نقطة البيع'],...(tablesOn()?[['floor','🍽','الطاولات']]:[]),['orders','🗂','الطلبات',o],...(S.settings.kds?[['kitchen','👨‍🍳','شاشة المطبخ',k]]:[]),['drivers','🛵','طلبات السائقين'],['customers','👥','العملاء'],
    ['inventory','📦','المخزون والتوالف'],['session','💵','الصندوق والجلسة'],['sessions','📋','سجل الجلسات'],['reports','📊','التقارير'],['settings','⚙️','الإعدادات']];
   const d=document.createElement('div');d.className='drawer-ov';d.id='drawer';d.onmousedown=e=>{if(e.target===d)d.remove()};
-  d.innerHTML=`<nav class="drawer"><div class="dh"><span class="logo">AZ</span><div><b>AZPOS</b><small>${esc(S.settings.name)}</small></div></div>${items.map(([k,i,l,c])=>`<button class="${ui.page===k?'on':''}" onclick="document.getElementById('drawer').remove();go('${k}')"><i>${i}</i>${l}${(k==='settings'?!canSettings():PAGES[k][1]&&!can(PAGES[k][1]))?' <small>🔒</small>':''}${c?`<span class="bdg">${c}</span>`:''}</button>`).join('')}
+  d.innerHTML=`<nav class="drawer"><div class="dh"><img src="${LOGO}" alt=""><div><b>AZPOS</b><small>${esc(S.settings.name)}</small></div></div>${items.map(([k,i,l,c])=>`<button class="${ui.page===k?'on':''}" onclick="document.getElementById('drawer').remove();go('${k}')"><i>${i}</i>${l}${(k==='settings'?!canSettings():PAGES[k][1]&&!can(PAGES[k][1]))?' <small>🔒</small>':''}${c?`<span class="bdg">${c}</span>`:''}</button>`).join('')}
    <div class="grow"></div><button onclick="document.getElementById('drawer').remove();lockScreen()"><i>🔒</i>قفل الشاشة / تبديل المستخدم</button><div class="help pad">👤 ${esc(ui.user.name)} • v${APP_VERSION}</div></nav>`;document.body.appendChild(d)}
 function applyTheme(){document.documentElement.style.setProperty('--blue',S.settings.accent||'#4636a8')}
 document.addEventListener('keydown',e=>{const k=e.key;
@@ -33,8 +33,10 @@ document.addEventListener('keydown',e=>{const k=e.key;
   else if(!typing&&ui.sel&&(k==='+'||k==='-')){e.preventDefault();bump(k==='+'?1:-1)}else if(!typing&&ui.sel&&k==='Delete')delLine()});
 setInterval(()=>{if(!isModal()&&ui.user){if(ui.page==='kitchen')renderKitchen();if(ui.page==='floor'&&!ui.pick)renderFloor()}},30000);
 window.addEventListener('error',e=>{console.error(e.error||e.message);toast('⚠ خطأ غير متوقع: '+(e.message||''),'err')});
-(async function boot(){try{await loadState();applyTheme();renderLogin();if(IS_NATIVE)azposNative.autoBackup().catch(()=>{})}
-  catch(e){console.error(e);$('#root').innerHTML=`<div class="empty big"><i>⚠</i>تعذر فتح قاعدة البيانات<br><small>${esc(e.message)}</small></div>`}})();
+const SPLASH_T0=Date.now();
+function hideSplash(){const s=$('#splash');if(!s)return;setTimeout(()=>{s.classList.add('out');setTimeout(()=>s.remove(),650)},Math.max(0,2700-(Date.now()-SPLASH_T0)))}
+(async function boot(){try{await loadState();applyTheme();renderLogin();hideSplash();if(IS_NATIVE)azposNative.autoBackup().catch(()=>{})}
+  catch(e){console.error(e);hideSplash();$('#root').innerHTML=`<div class="empty big"><i>⚠</i>تعذر فتح قاعدة البيانات<br><small>${esc(e.message)}</small></div>`}})();
 /* ---------- update check: 15s after start and whenever the dashboard (home) opens ---------- */
 let updLast=0,updShown='';
 async function checkUpdates(manual){if(!IS_NATIVE||!azposNative.checkUpdate)return manual&&toast('التحقق من التحديثات متاح في نسخة الديسكتوب','warn');
